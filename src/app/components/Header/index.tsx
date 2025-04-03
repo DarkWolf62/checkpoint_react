@@ -8,10 +8,13 @@ import Menu from '@mui/material/Menu';
 import MenuIcon from '@mui/icons-material/Menu';
 import Container from '@mui/material/Container';
 import AdbIcon from '@mui/icons-material/Adb';
+import {Avatar, MenuItem, Tooltip} from "@mui/material";
+import {useNavigate} from "react-router-dom";
+import {useNotifications} from "@toolpad/core/useNotifications";
 
 export function Header() {
+  const navigate = useNavigate();
   const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
-  
   const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorElNav(event.currentTarget);
   };
@@ -19,6 +22,18 @@ export function Header() {
     setAnchorElNav(null);
   };
 
+  const handleCloseUserMenu = () => {
+      setAnchorElUser(null);
+  }
+
+  function handleLogout() {
+      console.log('User logged out');
+      localStorage.removeItem('token');
+      navigate('/');
+  }
+
+  const settings = ['Se Déconnecter'];
+    const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
 
   return (
     <AppBar position="static">
@@ -95,7 +110,39 @@ export function Header() {
             <p>menu</p>
           </Box>
           <Box sx={{ flexGrow: 0 }}>
-              <p>icon</p>
+              <Tooltip title={"Paramètres"}>
+                  <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
+                      <Avatar alt="" src="~/public/images/avatar-default.jpg" />
+                  </IconButton>
+              </Tooltip>
+              <Menu
+                  sx={{ mt: '45px' }}
+                  id="menu-appbar"
+                  anchorEl={anchorElUser}
+                  anchorOrigin={{
+                      vertical: 'top',
+                      horizontal: 'right',
+                  }}
+                  keepMounted
+                  transformOrigin={{
+                      vertical: 'top',
+                      horizontal: 'right',
+                  }}
+                  open={Boolean(anchorElUser)}
+                  onClose={handleCloseUserMenu}
+              >
+                  {settings.map((setting) => (
+                      <MenuItem key={setting} onClick={() => {
+                          handleCloseUserMenu();
+                          if (setting === 'Se Déconnecter') {
+                              handleLogout();
+                          }
+                      }}>
+                          <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
+                      </MenuItem>
+
+                  ))}
+              </Menu>
           </Box>
         </Toolbar>
       </Container>

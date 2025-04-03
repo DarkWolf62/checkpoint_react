@@ -11,8 +11,8 @@ const root = ReactDOM.createRoot(
 );
 root.render(
   <React.StrictMode>
-      <Header/>
       <BrowserRouter>
+          <Header/>
           <App/>
       </BrowserRouter>
   </React.StrictMode>
