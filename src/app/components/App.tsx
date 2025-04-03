@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import {LoginForm} from "./LoginForm";
 import { Home } from "./Home";
 import { NotificationsProvider } from '@toolpad/core/useNotifications'; // Import de NotificationsProvider
+import Register from "./Register/Register";
 
 function App() {
     return (
@@ -10,6 +11,7 @@ function App() {
                 <Route path="/" element={<Navigate to="/login" replace />} />
                 <Route path="/login" element={<LoginForm />} />
                 <Route path="/home" element={<Home />} />
+                <Route path="/register" element={<Register />} />
             </Routes>
         </NotificationsProvider>
     );
