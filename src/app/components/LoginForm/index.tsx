@@ -1,9 +1,10 @@
 import * as React from "react";
 import axios from "axios";
-import { Container, TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline } from "@mui/material";
-import { useNavigate } from "react-router-dom"; // Importation de useNavigate
-import { useNotifications, NotificationsProvider } from "@toolpad/core/useNotifications";
+import { TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import { useNotifications } from "@toolpad/core/useNotifications";
 
+// Thème sombre
 const darkTheme = createTheme({
     palette: {
         mode: "dark",
@@ -20,24 +21,38 @@ const darkTheme = createTheme({
 export const LoginForm: React.FC = () => {
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
-    const navigate = useNavigate(); // Hook de navigation
+    const [emailError, setEmailError] = React.useState(false);
+    const [emailHelperText, setEmailHelperText] = React.useState("");
+    const navigate = useNavigate();
+    const notifications = useNotifications();
 
-    const notifications = useNotifications(); // Hook pour les notifications
+    const validateEmail = (email: string) => {
+        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        return regex.test(email);
+    };
+
+    const handleBlurEmail = () => {
+        if (!validateEmail(email)) {
+            setEmailError(true);
+            setEmailHelperText("Email is not valid");
+        } else {
+            setEmailError(false);
+            setEmailHelperText("");
+        }
+    };
 
     const handleLogin = async () => {
         try {
             const response = await axios.post("http://localhost:8080/auth/login", { email, password });
             console.log("Login successful:", response.data);
 
-            // Affichage de la notification de succès
             notifications.show("Login successful!", {
                 severity: "success",
                 autoHideDuration: 3000,
             });
 
-            navigate("/home"); // Redirige après connexion réussie
+            navigate("/home");
         } catch (err) {
-            // Affichage de la notification d'erreur
             notifications.show("Invalid email or password", {
                 severity: "error",
                 autoHideDuration: 3000,
@@ -62,6 +77,9 @@ export const LoginForm: React.FC = () => {
                         sx={{ input: { color: '#ffffff' } }}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        onBlur={handleBlurEmail}
+                        error={emailError}
+                        helperText={emailHelperText}
                     />
                     <TextField
                         fullWidth
