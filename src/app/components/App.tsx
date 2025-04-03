@@ -6,14 +6,25 @@ import Register from "./Register/Register";
 import {CreatePost} from "./Posts/CreatePost";
 
 function App() {
+    const isAuthenticated = localStorage.getItem("authToken");
+
     return (
         <NotificationsProvider>
             <Routes>
-                <Route path="/" element={<Navigate to="/login" replace />} />
-                <Route path="/login" element={<LoginForm />} />
+                <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
+                <Route
+                    path="/login"
+                    element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginForm />}
+                />
+                <Route
+                    path="/register"
+                    element={isAuthenticated ? <Navigate to="/home" replace /> : <Register />}
+                />
                 <Route path="/home" element={<Home />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/create-post" element={<CreatePost />} />
+                <Route
+                    path="/create-post"
+                    element={!isAuthenticated ? <Navigate to="/login" replace /> : <CreatePost />}
+                    />
             </Routes>
         </NotificationsProvider>
     );
