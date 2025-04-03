@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
+import axios from 'axios';
 import { TextField, Button, Container, Typography, createTheme, ThemeProvider, CssBaseline, Link } from '@mui/material';
+import { useNotifications } from '@toolpad/core/useNotifications';
+import {useNavigate} from "react-router-dom";
 
 const Register: React.FC = () => {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({ username: '', email: '', password: '' });
+  const notifications = useNotifications();
+  const navigate = useNavigate();
+
 
   const darkTheme = createTheme({
     palette: {
@@ -40,13 +46,31 @@ const Register: React.FC = () => {
     setErrors(tempErrors);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!errors.username && !errors.email && !errors.password) {
-      // Handle form submission logic here
-      console.log('Nom d\'utilisateur:', username);
-      console.log('Email:', email);
-      console.log('Mot de passe:', password);
+      try {
+        const response = await axios.post('http://localhost:8080/auth/register', {
+          email:email,
+          pseudo: username,
+          password:password,
+          avatar: 'N/A',
+          role: 'VISITEUR'
+        });
+
+        console.log('Registration successful:', response.data);
+
+        notifications.show('Inscription réussie!', {
+          severity: 'success',
+          autoHideDuration: 3000,
+        });
+        navigate('/login');
+      } catch (err) {
+        notifications.show('Erreur lors de l\'inscription', {
+          severity: 'error',
+          autoHideDuration: 3000,
+        });
+      }
     }
   };
 
