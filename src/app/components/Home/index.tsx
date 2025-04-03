@@ -1,8 +1,11 @@
 import React from "react";
 import { Fab } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
+import { useNavigate } from "react-router-dom";
 
 export const Home: React.FC = () => {
+    const navigate = useNavigate();
+
     return (
         <div>
             <h1>Bienvenue sur la page d'accueil</h1>
@@ -18,6 +21,7 @@ export const Home: React.FC = () => {
                     backgroundColor: "#4169E1",
                     "&:hover": { backgroundColor: "#3659A2" }
                 }}
+                onClick={() => navigate("/create-post")}
             >
                 <AddIcon sx={{ color: "white" }} />
             </Fab>
