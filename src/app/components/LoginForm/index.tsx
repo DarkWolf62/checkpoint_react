@@ -22,13 +22,16 @@ export const LoginForm: React.FC = () => {
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
     const [emailError, setEmailError] = React.useState(false);
+    const [passwordError, setPasswordError] = React.useState(false);
+    const [loginError, setLoginError] = React.useState("");
     const [emailHelperText, setEmailHelperText] = React.useState("");
+    const [passwordHelperText, setPasswordHelperText] = React.useState("");
     const navigate = useNavigate();
     const notifications = useNotifications();
 
     // Fonction de validation de l'email
     const validateEmail = (email: string) => {
-        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA0-9]{2,}$/;
         return regex.test(email);
     };
 
@@ -45,6 +48,25 @@ export const LoginForm: React.FC = () => {
 
     // Fonction de connexion
     const handleLogin = async () => {
+        // Vérification des erreurs avant d'envoyer la requête
+        if (!validateEmail(email)) {
+            setEmailError(true);
+            setEmailHelperText("L'email n'est pas valide");
+        } else {
+            setEmailError(false);
+            setEmailHelperText("");
+        }
+
+        if (!password) {
+            setPasswordError(true);
+            setPasswordHelperText("Le mot de passe est requis");
+        } else {
+            setPasswordError(false);
+            setPasswordHelperText("");
+        }
+
+        if (!validateEmail(email) || !password) return; // Empêche l'envoi si l'un des champs est invalide
+
         try {
             const response = await axios.post("http://localhost:8080/auth/login", { email, password });
             console.log("Connexion réussie:", response.data);
@@ -59,29 +81,12 @@ export const LoginForm: React.FC = () => {
                 autoHideDuration: 3000,
             });
 
+            // Redirection vers la page d'accueil
             navigate("/home");
         } catch (err) {
-            notifications.show("Email ou mot de passe invalide", {
-                severity: "error",
-                autoHideDuration: 3000,
-            });
+            setLoginError("Email ou mot de passe invalide");
         }
     };
-
-    // Axios global configuration pour inclure le token dans les requêtes futures
-    axios.interceptors.request.use(
-        (config) => {
-            const token = localStorage.getItem("authToken");
-            if (token) {
-                // Ajouter le token à chaque requête
-                config.headers["Authorization"] = `Bearer ${token}`;
-            }
-            return config;
-        },
-        (error) => {
-            return Promise.reject(error);
-        }
-    );
 
     return (
         <ThemeProvider theme={darkTheme}>
@@ -114,7 +119,14 @@ export const LoginForm: React.FC = () => {
                         sx={{ input: { color: '#ffffff' } }}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
+                        error={passwordError}
+                        helperText={passwordHelperText}
                     />
+                    {loginError && (
+                        <Typography variant="body2" color="error" align="center" sx={{ mt: 2 }}>
+                            {loginError}
+                        </Typography>
+                    )}
                     <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }} onClick={handleLogin}>
                         Connexion
                     </Button>
