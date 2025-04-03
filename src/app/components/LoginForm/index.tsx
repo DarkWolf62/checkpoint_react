@@ -26,39 +26,62 @@ export const LoginForm: React.FC = () => {
     const navigate = useNavigate();
     const notifications = useNotifications();
 
+    // Fonction de validation de l'email
     const validateEmail = (email: string) => {
         const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
         return regex.test(email);
     };
 
+    // Gère la perte de focus sur le champ email pour valider
     const handleBlurEmail = () => {
         if (!validateEmail(email)) {
             setEmailError(true);
-            setEmailHelperText("Email is not valid");
+            setEmailHelperText("L'email n'est pas valide");
         } else {
             setEmailError(false);
             setEmailHelperText("");
         }
     };
 
+    // Fonction de connexion
     const handleLogin = async () => {
         try {
             const response = await axios.post("http://localhost:8080/auth/login", { email, password });
-            console.log("Login successful:", response.data);
+            console.log("Connexion réussie:", response.data);
 
-            notifications.show("Login successful!", {
+            // Stockage du token dans le localStorage
+            const token = response.data;
+            localStorage.setItem("authToken", token);
+
+            // Affichage de la notification de succès
+            notifications.show("Connexion réussie!", {
                 severity: "success",
                 autoHideDuration: 3000,
             });
 
             navigate("/home");
         } catch (err) {
-            notifications.show("Invalid email or password", {
+            notifications.show("Email ou mot de passe invalide", {
                 severity: "error",
                 autoHideDuration: 3000,
             });
         }
     };
+
+    // Axios global configuration pour inclure le token dans les requêtes futures
+    axios.interceptors.request.use(
+        (config) => {
+            const token = localStorage.getItem("authToken");
+            if (token) {
+                // Ajouter le token à chaque requête
+                config.headers["Authorization"] = `Bearer ${token}`;
+            }
+            return config;
+        },
+        (error) => {
+            return Promise.reject(error);
+        }
+    );
 
     return (
         <ThemeProvider theme={darkTheme}>
@@ -66,7 +89,7 @@ export const LoginForm: React.FC = () => {
             <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center", backgroundColor: "background.default" }}>
                 <Box sx={{ width: "100%", maxWidth: 400, padding: 3, boxShadow: 3, borderRadius: 2, backgroundColor: "background.paper" }}>
                     <Typography variant="h5" align="center" gutterBottom sx={{ color: "text.primary" }}>
-                        Login
+                        Connexion
                     </Typography>
                     <TextField
                         fullWidth
@@ -83,7 +106,7 @@ export const LoginForm: React.FC = () => {
                     />
                     <TextField
                         fullWidth
-                        label="Password"
+                        label="Mot de passe"
                         type="password"
                         margin="normal"
                         variant="outlined"
@@ -93,10 +116,10 @@ export const LoginForm: React.FC = () => {
                         onChange={(e) => setPassword(e.target.value)}
                     />
                     <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }} onClick={handleLogin}>
-                        Sign In
+                        Connexion
                     </Button>
                     <Typography variant="body2" align="center" sx={{ mt: 2, color: "text.primary" }}>
-                        Don't have an account? <Link href="/register" sx={{ color: "text.primary" }}>Sign up</Link>
+                        Vous n'avez pas de compte? <Link href="/register" sx={{ color: "text.primary" }}>Inscrivez-vous</Link>
                     </Typography>
                 </Box>
             </Box>
