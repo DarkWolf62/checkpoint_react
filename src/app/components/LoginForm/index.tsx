@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import * as React from "react";
 import axios from "axios";
-import { Container, TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline, Snackbar, Alert } from "@mui/material";
+import { Container, TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline } from "@mui/material";
 import { useNavigate } from "react-router-dom"; // Importation de useNavigate
+import { useNotifications, NotificationsProvider } from "@toolpad/core/useNotifications";
 
 const darkTheme = createTheme({
     palette: {
@@ -16,32 +17,32 @@ const darkTheme = createTheme({
     },
 });
 
-const LoginForm: React.FC = () => {
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [error, setError] = useState("");
-    const [openSnackbar, setOpenSnackbar] = useState(false); // Etat pour la Snackbar
-    const [snackbarMessage, setSnackbarMessage] = useState(""); // Message à afficher dans la Snackbar
-    const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success"); // Sévérité de la Snackbar
+export const LoginForm: React.FC = () => {
+    const [email, setEmail] = React.useState("");
+    const [password, setPassword] = React.useState("");
     const navigate = useNavigate(); // Hook de navigation
+
+    const notifications = useNotifications(); // Hook pour les notifications
 
     const handleLogin = async () => {
         try {
             const response = await axios.post("http://localhost:8080/auth/login", { email, password });
             console.log("Login successful:", response.data);
-            setSnackbarMessage("Login successful!"); // Message de succès
-            setSnackbarSeverity("success"); // Sévérité en succès
-            setOpenSnackbar(true); // Ouvre la Snackbar
+
+            // Affichage de la notification de succès
+            notifications.show("Login successful!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
             navigate("/home"); // Redirige après connexion réussie
         } catch (err) {
-            setSnackbarMessage("Invalid email or password"); // Message d'erreur
-            setSnackbarSeverity("error"); // Sévérité en erreur
-            setOpenSnackbar(true); // Ouvre la Snackbar
+            // Affichage de la notification d'erreur
+            notifications.show("Invalid email or password", {
+                severity: "error",
+                autoHideDuration: 3000,
+            });
         }
-    };
-
-    const handleCloseSnackbar = () => {
-        setOpenSnackbar(false); // Ferme la Snackbar
     };
 
     return (
@@ -81,23 +82,6 @@ const LoginForm: React.FC = () => {
                     </Typography>
                 </Box>
             </Box>
-
-            <Snackbar
-                open={openSnackbar}
-                autoHideDuration={6000}
-                onClose={handleCloseSnackbar}
-            >
-                <Alert
-                    onClose={handleCloseSnackbar}
-                    severity={snackbarSeverity}
-                    variant="filled"
-                    sx={{ width: '100%' }}
-                >
-                    {snackbarMessage}
-                </Alert>
-            </Snackbar>
         </ThemeProvider>
     );
 };
-
-export default LoginForm;
