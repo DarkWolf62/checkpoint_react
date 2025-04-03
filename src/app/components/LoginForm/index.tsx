@@ -1,5 +1,7 @@
-import React from "react";
-import { Container, TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline } from "@mui/material";
+import React, { useState } from "react";
+import axios from "axios";
+import { Container, TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline, Snackbar, Alert } from "@mui/material";
+import { useNavigate } from "react-router-dom"; // Importation de useNavigate
 
 const darkTheme = createTheme({
     palette: {
@@ -15,6 +17,33 @@ const darkTheme = createTheme({
 });
 
 const LoginForm: React.FC = () => {
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [error, setError] = useState("");
+    const [openSnackbar, setOpenSnackbar] = useState(false); // Etat pour la Snackbar
+    const [snackbarMessage, setSnackbarMessage] = useState(""); // Message à afficher dans la Snackbar
+    const [snackbarSeverity, setSnackbarSeverity] = useState<"success" | "error">("success"); // Sévérité de la Snackbar
+    const navigate = useNavigate(); // Hook de navigation
+
+    const handleLogin = async () => {
+        try {
+            const response = await axios.post("http://localhost:8080/auth/login", { email, password });
+            console.log("Login successful:", response.data);
+            setSnackbarMessage("Login successful!"); // Message de succès
+            setSnackbarSeverity("success"); // Sévérité en succès
+            setOpenSnackbar(true); // Ouvre la Snackbar
+            navigate("/home"); // Redirige après connexion réussie
+        } catch (err) {
+            setSnackbarMessage("Invalid email or password"); // Message d'erreur
+            setSnackbarSeverity("error"); // Sévérité en erreur
+            setOpenSnackbar(true); // Ouvre la Snackbar
+        }
+    };
+
+    const handleCloseSnackbar = () => {
+        setOpenSnackbar(false); // Ferme la Snackbar
+    };
+
     return (
         <ThemeProvider theme={darkTheme}>
             <CssBaseline />
@@ -23,9 +52,28 @@ const LoginForm: React.FC = () => {
                     <Typography variant="h5" align="center" gutterBottom sx={{ color: "text.primary" }}>
                         Login
                     </Typography>
-                    <TextField fullWidth label="Username" margin="normal" variant="outlined" InputLabelProps={{ style: { color: '#ffffff' } }} sx={{ input: { color: '#ffffff' } }} />
-                    <TextField fullWidth label="Password" type="password" margin="normal" variant="outlined" InputLabelProps={{ style: { color: '#ffffff' } }} sx={{ input: { color: '#ffffff' } }} />
-                    <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }}>
+                    <TextField
+                        fullWidth
+                        label="Email"
+                        margin="normal"
+                        variant="outlined"
+                        InputLabelProps={{ style: { color: '#ffffff' } }}
+                        sx={{ input: { color: '#ffffff' } }}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                    />
+                    <TextField
+                        fullWidth
+                        label="Password"
+                        type="password"
+                        margin="normal"
+                        variant="outlined"
+                        InputLabelProps={{ style: { color: '#ffffff' } }}
+                        sx={{ input: { color: '#ffffff' } }}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                    />
+                    <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }} onClick={handleLogin}>
                         Sign In
                     </Button>
                     <Typography variant="body2" align="center" sx={{ mt: 2, color: "text.primary" }}>
@@ -33,6 +81,21 @@ const LoginForm: React.FC = () => {
                     </Typography>
                 </Box>
             </Box>
+
+            <Snackbar
+                open={openSnackbar}
+                autoHideDuration={6000}
+                onClose={handleCloseSnackbar}
+            >
+                <Alert
+                    onClose={handleCloseSnackbar}
+                    severity={snackbarSeverity}
+                    variant="filled"
+                    sx={{ width: '100%' }}
+                >
+                    {snackbarMessage}
+                </Alert>
+            </Snackbar>
         </ThemeProvider>
     );
 };
