@@ -28,7 +28,7 @@ export function Header() {
 
   function handleLogout() {
       console.log('User logged out');
-      localStorage.removeItem('token');
+      localStorage.removeItem('authToken');
       navigate('/');
   }
 
