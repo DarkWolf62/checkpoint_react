@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Container, Typography, Box, Avatar } from '@mui/material';
+import { Container, Typography, Box, Avatar, CircularProgress } from '@mui/material';
 
 const Profile: React.FC = () => {
   const [user, setUser] = useState({ pseudo: '', email: '', avatar: '' });
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -31,16 +32,28 @@ const Profile: React.FC = () => {
         setUser(userDetailsResponse.data);
       } catch (error) {
         console.error('Error fetching user data:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchUserData();
   }, []);
 
+  const avatarSrc = user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar;
+
+  if (loading) {
+    return (
+      <Container maxWidth="sm" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="sm">
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center' }}>
-        <Avatar alt="User Avatar" src={user.avatar || '~/public/images/avatar-default.jpg'} sx={{ width: 100, height: 100 }} />
+        <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
         <Typography variant="h4" sx={{ mt: 2 }}>
           {user.pseudo}
         </Typography>
