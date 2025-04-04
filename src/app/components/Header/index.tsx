@@ -12,9 +12,11 @@ import {Avatar, MenuItem, Tooltip} from "@mui/material";
 import {useNavigate} from "react-router-dom";
 import {useNotifications} from "@toolpad/core/useNotifications";
 
+
 export function Header() {
   const navigate = useNavigate();
   const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
+  const notification = useNotifications()
   const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
     setAnchorElNav(event.currentTarget);
   };
@@ -30,6 +32,10 @@ export function Header() {
       console.log('User logged out');
       localStorage.removeItem('authToken');
       navigate('/login');
+      notification.show("Déconnexion réussie!", {
+        severity: "success",
+        autoHideDuration: 3000,
+      });
       window.location.reload();
   }
 
