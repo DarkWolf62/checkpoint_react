@@ -6,6 +6,7 @@ import Register from "./Register/Register";
 import { CreatePost } from "./Posts/CreatePost";
 import {FriendRequests} from "./FriendRequests";
 import { Header } from "./Header";
+import Profile from "./Profile";
 
 function App() {
     const isAuthenticated = !!localStorage.getItem("authToken");
@@ -22,6 +23,7 @@ function App() {
 
                 <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginForm />} />
                 <Route path="/register" element={isAuthenticated ? <Navigate to="/home" replace /> : <Register />} />
+                <Route path="/profile" element={isAuthenticated ? <Profile /> :<Navigate to="/login" replace /> } />
 
                 <Route path="*" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
             </Routes>

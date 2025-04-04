@@ -23,7 +23,6 @@ export function Header() {
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
     };
-
     const handleCloseNavMenu = () => {
         setAnchorElNav(null);
     };
@@ -44,7 +43,7 @@ export function Header() {
         window.location.reload();
     }
 
-    const settings = ['Se Déconnecter'];
+    const settings = ['Profil', 'Se Déconnecter'];
     // Fonction pour rediriger vers la page des demandes d'amis
     const handleFriendRequests = () => {
         navigate('/friend-requests');
@@ -136,47 +135,50 @@ export function Header() {
                             </Typography>
                         </IconButton>
                     </Box>
-          <Box sx={{ flexGrow: 0 }}>
-              {isAuthenticated ? (
-                  <Tooltip title={"Paramètres"}>
-                      <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
-                          <Avatar alt="" src="~/public/images/avatar-default.jpg" />
-                      </IconButton>
-                  </Tooltip>
-              ) : (
-                  <Button color="inherit" onClick={() => navigate('/login')}>Se connecter</Button>
-              )}
-              <Menu
-                  sx={{ mt: '45px' }}
-                  id="menu-appbar"
-                  anchorEl={anchorElUser}
-                  anchorOrigin={{
-                      vertical: 'top',
-                      horizontal: 'right',
-                  }}
-                  keepMounted
-                  transformOrigin={{
-                      vertical: 'top',
-                      horizontal: 'right',
-                  }}
-                  open={Boolean(anchorElUser)}
-                  onClose={handleCloseUserMenu}
-              >
-                  {settings.map((setting) => (
-                      <MenuItem key={setting} onClick={() => {
-                          handleCloseUserMenu();
-                          if (setting === 'Se Déconnecter') {
-                              handleLogout();
-                          }
-                      }}>
-                          <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
-                      </MenuItem>
-
-                  ))}
-              </Menu>
-          </Box>
-        </Toolbar>
-      </Container>
-    </AppBar>
-  );
+                    <Box sx={{ flexGrow: 0 }}>
+                        {isAuthenticated ? (
+                            <Tooltip title={"Paramètres"}>
+                                <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
+                                    <Avatar alt="" src="~/public/images/avatar-default.jpg" />
+                                </IconButton>
+                            </Tooltip>
+                        ) : (
+                            <Button color="inherit" onClick={() => navigate('/login')}>Se connecter</Button>
+                        )}
+                        <Menu
+                            sx={{ mt: '45px' }}
+                            id="menu-appbar"
+                            anchorEl={anchorElUser}
+                            anchorOrigin={{
+                                vertical: 'top',
+                                horizontal: 'right',
+                            }}
+                            keepMounted
+                            transformOrigin={{
+                                vertical: 'top',
+                                horizontal: 'right',
+                            }}
+                            open={Boolean(anchorElUser)}
+                            onClose={handleCloseUserMenu}
+                        >
+                            {settings.map((setting) => (
+                                <MenuItem key={setting} onClick={() => {
+                                    handleCloseUserMenu();
+                                    switch (setting) {
+                                        case 'Profil':
+                                            navigate('/profile');
+                                            break;
+                                        case 'Se Déconnecter':
+                                            handleLogout();
+                                    }
+                                }}>
+                                    <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
+                                </MenuItem>
+                            ))}
+                        </Menu>
+                    </Box>
+                </Toolbar>
+            </Container>
+        </AppBar>
+    );
 }
