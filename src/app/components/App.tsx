@@ -4,6 +4,7 @@ import { Home } from "./Home";
 import { NotificationsProvider } from '@toolpad/core/useNotifications';
 import Register from "./Register/Register";
 import { CreatePost } from "./Posts/CreatePost";
+import {UpdateProfile} from "./UpdateProfile";
 import {FriendRequests} from "./FriendRequests";
 import { Header } from "./Header";
 import Profile from "./Profile";
@@ -19,6 +20,7 @@ function App() {
 
                 <Route path="/home" element={isAuthenticated ? <Home /> : <Navigate to="/login" replace />} />
                 <Route path="/create-post" element={isAuthenticated ? <CreatePost /> : <Navigate to="/login" replace />} />
+                <Route path="/update-profile" element={isAuthenticated ? <UpdateProfile /> : <Navigate to="/login" replace />} />
                 <Route path="/friend-requests" element={isAuthenticated ? <FriendRequests /> : <Navigate to="/login" replace />} />
 
                 <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginForm />} />
