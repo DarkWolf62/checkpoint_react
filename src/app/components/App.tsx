@@ -5,12 +5,14 @@ import { NotificationsProvider } from '@toolpad/core/useNotifications';
 import Register from "./Register/Register";
 import { CreatePost } from "./Posts/CreatePost";
 import {FriendRequests} from "./FriendRequests";
+import { Header } from "./Header";
 
 function App() {
     const isAuthenticated = !!localStorage.getItem("authToken");
 
     return (
         <NotificationsProvider>
+            <Header/>
             <Routes>
                 <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
 
