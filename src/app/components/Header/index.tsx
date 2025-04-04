@@ -29,7 +29,8 @@ export function Header() {
   function handleLogout() {
       console.log('User logged out');
       localStorage.removeItem('authToken');
-      navigate('/');
+      navigate('/login');
+      window.location.reload();
   }
 
   const settings = ['Se Déconnecter'];
@@ -54,7 +55,7 @@ export function Header() {
               textDecoration: 'none',
             }}
           >
-            LOGO
+            Checkpoint
           </Typography>
 
           <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
