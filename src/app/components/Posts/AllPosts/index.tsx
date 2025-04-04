@@ -1,9 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, ChangeEvent, KeyboardEvent } from "react";
 import axios from "axios";
-import { Card, CardHeader, CardContent, Typography, Avatar, IconButton, Box, CircularProgress } from "@mui/material";
+import { Card, CardHeader, CardContent, Typography, Avatar, IconButton, Box, CircularProgress, Paper, styled, InputBase, Chip, Divider } from "@mui/material";
 import { Post } from "../../../interfaces/Post";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
+import { SearchResult } from "../../../interfaces/SearchResult";
+import SearchIcon from '@mui/icons-material/Search';
+
+const StyledPaper = styled(Paper)(({ theme }) => ({
+    padding: theme.spacing(1),
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    border: `1px solid ${theme.palette.divider}`,
+    '&:focus-within': {
+      borderColor: theme.palette.primary.main,
+    }
+}));
 
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -13,6 +27,108 @@ const AllPosts = () => {
     const [userId, setUserId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [processingLikes, setProcessingLikes] = useState<Set<string>>(new Set());
+    
+    const [inputValue, setInputValue] = useState<string>('');
+    const [hashtags, setHashtags] = useState<string[]>([]);
+    const [searchText, setSearchText] = useState<string>('');
+    const [result, setResult] = useState<SearchResult>({ hashtags: '', content: '' });
+    const inputRef = useRef<HTMLInputElement>(null);
+    
+    const processInput = (value: string): void => {
+        const hashtagRegex = /#(\w+)/g;
+        const matches = Array.from(value.matchAll(hashtagRegex));
+        const extractedHashtags: string[] = matches.map(match => match[0]);
+        let searchOnlyText: string = value;
+        matches.forEach(match => {
+            searchOnlyText = searchOnlyText.replace(match[0], ' ');
+        });
+        searchOnlyText = searchOnlyText.trim();
+        setHashtags(extractedHashtags);
+        setSearchText(searchOnlyText);
+        setResult({
+            hashtags: extractedHashtags.join(" "),
+            content: searchOnlyText
+        });
+    };
+
+    const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
+        const newValue = e.target.value;
+        setInputValue(newValue);
+        processInput(newValue);
+    };
+    
+    const removeHashtag = (tag: string): void => {
+        const newValue = inputValue.replace(tag, '').replace(/\s+/g, ' ').trim();
+        setInputValue(newValue);
+        processInput(newValue);
+        inputRef.current?.focus();
+    };
+
+    const handleSearch = async () => {
+        setIsLoading(true);
+        try {
+            const token = localStorage.getItem("authToken");
+            
+            // Prepare a single hashtag string by extracting hashtag text and joining with spaces
+            // Remove the # character from each hashtag
+            const hashtagString = hashtags.length > 0 
+                ? hashtags.map(tag => tag.replace('#', '')).join(' ')
+                : "";
+            
+            // Create search payload with content and hashtag as string
+            const response = await axios.get("http://localhost:8080/post/search", {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                params: {
+                    content: searchText,
+                    hashtag: hashtagString
+                }
+            });
+            
+
+            // 1. Récupérer l'ID de l'utilisateur connecté
+            const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
+            const currentUserId = userResponse.data.id;
+            setUserId(currentUserId);
+
+
+            const sortedPosts = response.data.sort(
+                (a: Post, b: Post) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
+            );
+            
+            setPosts(sortedPosts);
+            const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
+                if (!acc.includes(post.author.userId)) {
+                    acc.push(post.author.userId);
+                }
+                return acc;
+            }, []);
+            const usersResponse = await Promise.all(
+                userIds.map((userId: string) =>
+                    axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
+                )
+            );
+
+            const authorPseudos: Record<string, string> = {};
+            usersResponse.forEach((res) => {
+                const user = res.data;
+                authorPseudos[user.userId] = user.pseudo;
+            });
+            setAuthors(authorPseudos);
+
+            // 4. Récupérer le nombre de likes pour chaque post
+            await fetchLikesCount(sortedPosts);
+
+            // 5. Récupérer les posts likés par l'utilisateur
+            await fetchUserLikes(currentUserId);
+        } catch (error) {
+            console.error("Erreur lors de la recherche des posts", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+    
 
     useEffect(() => {
         fetchData();
@@ -131,6 +247,21 @@ const AllPosts = () => {
         }
     };
 
+    useEffect(() => {
+        processInput(inputValue);
+    }, [inputValue]);
+
+    const focusInput = () => {
+        inputRef.current?.focus();
+    };
+
+    const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>): void => {
+        if (e.key === 'Enter') {
+            handleSearch();
+        }
+    };
+    
+
     const handleLike = async (postId: string) => {
         if (!userId) {
             console.error("Utilisateur non connecté");
@@ -229,6 +360,39 @@ const AllPosts = () => {
 
     return (
         <div style={{ maxWidth: "600px", margin: "20px auto" }}>
+            <StyledPaper elevation={1} onClick={focusInput}>
+                {hashtags.map((tag, index) => (
+                    <Chip
+                        key={index}
+                        label={tag}
+                        color="primary"
+                        size="small"
+                        onDelete={() => removeHashtag(tag)}
+                    />
+                ))}
+                
+                <Box sx={{ display: 'flex', flexGrow: 1, alignItems: 'center' }}>
+                    <InputBase
+                        inputRef={inputRef}
+                        value={inputValue}
+                        onChange={handleInputChange}
+                        onKeyPress={handleKeyPress}
+                        placeholder="Entrez votre recherche (utilisez # pour les hashtags)"
+                        fullWidth
+                        sx={{ flex: 1 }}
+                    />
+                    <IconButton 
+                        size="small" 
+                        edge="end" 
+                        aria-label="rechercher" 
+                        onClick={handleSearch}
+                        disabled={isLoading}
+                    >
+                        {isLoading ? <CircularProgress size={24} /> : <SearchIcon />}
+                    </IconButton>
+                </Box>
+            </StyledPaper>
+            <Divider/>
             {posts.length === 0 ? (
                 <Typography variant="body1" align="center">
                     Aucun post à afficher
