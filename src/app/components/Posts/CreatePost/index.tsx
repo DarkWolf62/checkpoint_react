@@ -5,6 +5,7 @@ export const CreatePost: React.FC = () => {
     const [description, setDescription] = useState("");
     const [descriptionError, setDescriptionError] = useState(false);
     const [descriptionHelperText, setDescriptionHelperText] = useState("");
+    const [hashtags, setHashtags] = useState("");
 
     const darkTheme = createTheme({
         palette: {
@@ -30,7 +31,22 @@ export const CreatePost: React.FC = () => {
 
         setDescriptionError(false);
         setDescriptionHelperText("");
+
         console.log("Description:", description);
+        console.log("Hashtags:", hashtags.trim());
+    };
+
+    const formatHashtags = (input: string) => {
+        return input
+            .split(/\s+/) // Sépare par les espaces
+            .map(tag => tag.replace(/^#+/, "")) // Supprime les "#" au début
+            .filter(tag => tag.length > 0) // Supprime les vides
+            .map(tag => `#${tag}`) // Ajoute un "#"
+            .join(" "); // Reformate en string
+    };
+
+    const handleHashtagChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        setHashtags(formatHashtags(event.target.value));
     };
 
     return (
@@ -80,6 +96,24 @@ export const CreatePost: React.FC = () => {
                             onChange={(e) => setDescription(e.target.value)}
                             error={descriptionError}
                             helperText={descriptionHelperText}
+                            sx={{
+                                backgroundColor: "#222",
+                                borderRadius: 1,
+                            }}
+                            InputLabelProps={{
+                                style: { color: "#ffffff" },
+                            }}
+                            InputProps={{
+                                style: { color: "#ffffff" },
+                            }}
+                        />
+
+                        <TextField
+                            label="Hashtag"
+                            variant="outlined"
+                            fullWidth
+                            value={hashtags}
+                            onChange={handleHashtagChange}
                             sx={{
                                 backgroundColor: "#222",
                                 borderRadius: 1,
