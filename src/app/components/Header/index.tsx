@@ -8,9 +8,9 @@ import Menu from '@mui/material/Menu';
 import MenuIcon from '@mui/icons-material/Menu';
 import Container from '@mui/material/Container';
 import AdbIcon from '@mui/icons-material/Adb';
-import { Avatar, MenuItem, Tooltip, Button } from "@mui/material";
-import { useNavigate } from "react-router-dom";
-import { useNotifications } from "@toolpad/core/useNotifications";
+import {Avatar, MenuItem, Tooltip, Button} from "@mui/material";
+import {useNavigate} from "react-router-dom";
+import {useNotifications} from "@toolpad/core/useNotifications";
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
 export function Header() {
@@ -18,7 +18,7 @@ export function Header() {
     const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
     const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
     const [isAuthenticated, setIsAuthenticated] = React.useState<boolean>(!!localStorage.getItem('authToken'));
-    const notification = useNotifications()
+    const notification = useNotifications();
 
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
@@ -37,13 +37,14 @@ export function Header() {
         setIsAuthenticated(false);
         navigate('/login');
         notification.show("Déconnexion réussie!", {
-          severity: "success",
-          autoHideDuration: 3000,
+            severity: "success",
+            autoHideDuration: 3000,
         });
         window.location.reload();
     }
 
     const settings = ['Profil', 'Se Déconnecter'];
+
     // Fonction pour rediriger vers la page des demandes d'amis
     const handleFriendRequests = () => {
         navigate('/friend-requests');
@@ -60,7 +61,7 @@ export function Header() {
                         href="/"
                         sx={{
                             mr: 2,
-                            display: { xs: 'none', md: 'flex' },
+                            display: {xs: 'none', md: 'flex'},
                             fontFamily: 'monospace',
                             fontWeight: 700,
                             letterSpacing: '.3rem',
@@ -71,82 +72,86 @@ export function Header() {
                         Checkpoint
                     </Typography>
 
-          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
-            <IconButton
-              size="large"
-              aria-label="account of current user"
-              aria-controls="menu-appbar"
-              aria-haspopup="true"
-              onClick={handleOpenNavMenu}
-              color="inherit"
-            >
-              <MenuIcon />
-            </IconButton>
-            <Menu
-              id="menu-appbar"
-              anchorEl={anchorElNav}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'left',
-              }}
-              open={Boolean(anchorElNav)}
-              onClose={handleCloseNavMenu}
-              sx={{ display: { xs: 'block', md: 'none' } }}
-            >
-              <p>menu</p>
-            </Menu>
-          </Box>
-          <AdbIcon sx={{ display: { xs: 'flex', md: 'none' }, mr: 1 }} />
-          <Typography
-            variant="h5"
-            noWrap
-            component="a"
-            href="#app-bar-with-responsive-menu"
-            sx={{
-              mr: 2,
-              display: { xs: 'flex', md: 'none' },
-              flexGrow: 1,
-              fontFamily: 'monospace',
-              fontWeight: 700,
-              letterSpacing: '.3rem',
-              color: 'inherit',
-              textDecoration: 'none',
-            }}
-          >
-              Checkpoint
-          </Typography>
-          <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' } }}>
-            <p>menu</p>
-          </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Box sx={{flexGrow: 1, display: {xs: 'flex', md: 'none'}}}>
                         <IconButton
+                            size="large"
+                            aria-label="account of current user"
+                            aria-controls="menu-appbar"
+                            aria-haspopup="true"
+                            onClick={handleOpenNavMenu}
+                            color="inherit"
+                        >
+                            <MenuIcon/>
+                        </IconButton>
+                        <Menu
+                            id="menu-appbar"
+                            anchorEl={anchorElNav}
+                            anchorOrigin={{
+                                vertical: 'bottom',
+                                horizontal: 'left',
+                            }}
+                            keepMounted
+                            transformOrigin={{
+                                vertical: 'top',
+                                horizontal: 'left',
+                            }}
+                            open={Boolean(anchorElNav)}
+                            onClose={handleCloseNavMenu}
+                            sx={{display: {xs: 'block', md: 'none'}}}
+                        >
+                            <p>menu</p>
+                        </Menu>
+                    </Box>
+
+                    <AdbIcon sx={{display: {xs: 'flex', md: 'none'}, mr: 1}}/>
+                    <Typography
+                        variant="h5"
+                        noWrap
+                        component="a"
+                        href="#app-bar-with-responsive-menu"
+                        sx={{
+                            mr: 2,
+                            display: {xs: 'flex', md: 'none'},
+                            flexGrow: 1,
+                            fontFamily: 'monospace',
+                            fontWeight: 700,
+                            letterSpacing: '.3rem',
+                            color: 'inherit',
+                            textDecoration: 'none',
+                        }}
+                    >
+                        Checkpoint
+                    </Typography>
+
+                    <Box sx={{flexGrow: 1, display: {xs: 'none', md: 'flex'}}}>
+                        <p>menu</p>
+                    </Box>
+
+                    {isAuthenticated && (
+                        <Button
                             onClick={handleFriendRequests}
                             color="inherit"
-                            sx={{ mr: 2 }}
+                            startIcon={<PersonAddIcon/>}
+                            sx={{mr: 2}}
                         >
-                            <PersonAddIcon />
-                            <Typography variant="body1" sx={{ ml: 1 }}>
-                                Demandes d'ami
-                            </Typography>
-                        </IconButton>
-                    </Box>
-                    <Box sx={{ flexGrow: 0 }}>
+                            Demandes d'ami
+                        </Button>
+                    )}
+
+                    <Box sx={{flexGrow: 0}}>
                         {isAuthenticated ? (
                             <Tooltip title={"Paramètres"}>
-                                <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
-                                    <Avatar alt="" src="~/public/images/avatar-default.jpg" />
+                                <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{p: 0}}>
+                                    <Avatar alt="" src="~/public/images/avatar-default.jpg"/>
                                 </IconButton>
                             </Tooltip>
                         ) : (
-                            <Button color="inherit" onClick={() => navigate('/login')}>Se connecter</Button>
+                            <Button color="inherit" onClick={() => navigate('/login')}>
+                                Se connecter
+                            </Button>
                         )}
                         <Menu
-                            sx={{ mt: '45px' }}
+                            sx={{mt: '45px'}}
                             id="menu-appbar"
                             anchorEl={anchorElUser}
                             anchorOrigin={{
@@ -170,9 +175,10 @@ export function Header() {
                                             break;
                                         case 'Se Déconnecter':
                                             handleLogout();
+                                            break;
                                     }
                                 }}>
-                                    <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
+                                    <Typography sx={{textAlign: 'center'}}>{setting}</Typography>
                                 </MenuItem>
                             ))}
                         </Menu>
