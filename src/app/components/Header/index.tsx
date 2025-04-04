@@ -110,7 +110,7 @@ export function Header() {
             <p>menu</p>
           </Box>
           <Box sx={{ flexGrow: 0 }}>
-              <Tooltip title={"Paramètres"}>
+              <Tooltip title={"Options"}>
                   <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
                       <Avatar alt="" src="~/public/images/avatar-default.jpg" />
                   </IconButton>
