@@ -1,11 +1,12 @@
-import React, { useState } from "react";
-import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button } from "@mui/material";
+import React, {useState} from "react";
+import {createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip} from "@mui/material";
 
 export const CreatePost: React.FC = () => {
     const [description, setDescription] = useState("");
     const [descriptionError, setDescriptionError] = useState(false);
     const [descriptionHelperText, setDescriptionHelperText] = useState("");
-    const [hashtags, setHashtags] = useState("");
+    const [hashtags, setHashtags] = useState<string[]>([]);
+    const [hashtagInput, setHashtagInput] = useState("");
 
     const darkTheme = createTheme({
         palette: {
@@ -31,27 +32,27 @@ export const CreatePost: React.FC = () => {
 
         setDescriptionError(false);
         setDescriptionHelperText("");
-
         console.log("Description:", description);
-        console.log("Hashtags:", hashtags.trim());
+        console.log("Hashtags:", hashtags);
     };
 
-    const formatHashtags = (input: string) => {
-        return input
-            .split(/\s+/) // Sépare par les espaces
-            .map(tag => tag.replace(/^#+/, "")) // Supprime les "#" au début
-            .filter(tag => tag.length > 0) // Supprime les vides
-            .map(tag => `#${tag}`) // Ajoute un "#"
-            .join(" "); // Reformate en string
+    const handleHashtagKeyPress = (event: React.KeyboardEvent) => {
+        if (event.key === "Enter" && hashtagInput.trim() !== "") {
+            event.preventDefault();
+            if (!hashtags.includes(hashtagInput.trim())) {
+                setHashtags([...hashtags, hashtagInput.trim()]);
+            }
+            setHashtagInput("");
+        }
     };
 
-    const handleHashtagChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setHashtags(formatHashtags(event.target.value));
+    const removeHashtag = (tag: string) => {
+        setHashtags(hashtags.filter((t) => t !== tag));
     };
 
     return (
         <ThemeProvider theme={darkTheme}>
-            <CssBaseline />
+            <CssBaseline/>
             <Box
                 sx={{
                     minHeight: "100vh",
@@ -101,39 +102,55 @@ export const CreatePost: React.FC = () => {
                                 borderRadius: 1,
                             }}
                             InputLabelProps={{
-                                style: { color: "#ffffff" },
+                                style: {color: "#ffffff"},
                             }}
                             InputProps={{
-                                style: { color: "#ffffff" },
+                                style: {color: "#ffffff"},
                             }}
                         />
 
                         <TextField
-                            label="Hashtag"
+                            label="Ajouter un hashtag"
                             variant="outlined"
                             fullWidth
-                            value={hashtags}
-                            onChange={handleHashtagChange}
+                            value={hashtagInput}
+                            onChange={(e) => setHashtagInput(e.target.value)}
+                            onKeyPress={handleHashtagKeyPress}
                             sx={{
                                 backgroundColor: "#222",
                                 borderRadius: 1,
                             }}
                             InputLabelProps={{
-                                style: { color: "#ffffff" },
+                                style: {color: "#ffffff"},
                             }}
                             InputProps={{
-                                style: { color: "#ffffff" },
+                                style: {color: "#ffffff"},
                             }}
                         />
+
+                        <Box sx={{display: "flex", flexWrap: "wrap", gap: 1}}>
+                            {hashtags.map((tag, index) => (
+                                <Chip
+                                    key={index}
+                                    label={`#${tag}`}
+                                    onDelete={() => removeHashtag(tag)}
+                                    sx={{
+                                        backgroundColor: "#4169E1",
+                                        color: "#ffffff",
+                                    }}
+                                />
+                            ))}
+                        </Box>
 
                         <Button
                             type="submit"
                             variant="contained"
                             sx={{
                                 backgroundColor: "#4169E1",
-                                "&:hover": { backgroundColor: "#3656B3" },
+                                "&:hover": {backgroundColor: "#3656B3"},
                                 width: "100px",
                                 alignSelf: "center",
+                                color: "white",
                             }}
                         >
                             Publier
