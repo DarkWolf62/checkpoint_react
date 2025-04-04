@@ -1,22 +1,8 @@
 import * as React from "react";
 import axios from "axios";
-import { TextField, Button, Typography, Box, Link, ThemeProvider, createTheme, CssBaseline } from "@mui/material";
+import { TextField, Button, Typography, Box, Link } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
-
-// Thème sombre
-const darkTheme = createTheme({
-    palette: {
-        mode: "dark",
-        background: {
-            default: "#000000",
-            paper: "#000000",
-        },
-        text: {
-            primary: "#ffffff",
-        },
-    },
-});
 
 export const LoginForm: React.FC = () => {
     const [email, setEmail] = React.useState("");
@@ -88,8 +74,6 @@ export const LoginForm: React.FC = () => {
     };
 
     return (
-        <ThemeProvider theme={darkTheme}>
-            <CssBaseline />
             <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center", backgroundColor: "background.default" }}>
                 <Box sx={{ width: "100%", maxWidth: 400, padding: 3, boxShadow: 3, borderRadius: 2, backgroundColor: "background.paper" }}>
                     <Typography variant="h5" align="center" gutterBottom sx={{ color: "text.primary" }}>
@@ -134,6 +118,5 @@ export const LoginForm: React.FC = () => {
                     </Typography>
                 </Box>
             </Box>
-        </ThemeProvider>
     );
 };
