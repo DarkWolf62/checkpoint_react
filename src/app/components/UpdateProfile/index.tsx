@@ -68,30 +68,6 @@ export function UpdateProfile() {
             });
             return;
         }
-        try {
-            const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
-                pseudo: userData.pseudo,
-                email: userData.email,
-                avatar: userData.avatar,
-                password: userData.password,
-                role: userData.role,
-            });
-            console.log('Profile updated successfully:', response.data);
-
-            localStorage.setItem('userData', JSON.stringify(response.data));
-
-            notifications.show('Profile updated successfully!', {
-                severity: 'success',
-                autoHideDuration: 3000,
-            });
-
-            navigate('/home');
-        } catch (err) {
-            notifications.show('Failed to update profile. Please try again.', {
-                severity: 'error',
-                autoHideDuration: 3000,
-            });
-        }
     };
 
     return (
