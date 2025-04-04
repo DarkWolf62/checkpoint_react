@@ -11,7 +11,7 @@ import AdbIcon from '@mui/icons-material/Adb';
 import { Avatar, MenuItem, Tooltip, Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
-
+import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
 export function Header() {
     const navigate = useNavigate();
@@ -43,7 +43,11 @@ export function Header() {
         window.location.reload();
     }
 
-  const settings = ['Profil','Se Déconnecter'];
+    const settings = ['Profil', 'Se Déconnecter'];
+    // Fonction pour rediriger vers la page des demandes d'amis
+    const handleFriendRequests = () => {
+        navigate('/friend-requests');
+    };
 
     return (
         <AppBar position="static">
@@ -67,60 +71,73 @@ export function Header() {
                         Checkpoint
                     </Typography>
 
-                    <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
+          <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
+            <IconButton
+              size="large"
+              aria-label="account of current user"
+              aria-controls="menu-appbar"
+              aria-haspopup="true"
+              onClick={handleOpenNavMenu}
+              color="inherit"
+            >
+              <MenuIcon />
+            </IconButton>
+            <Menu
+              id="menu-appbar"
+              anchorEl={anchorElNav}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'left',
+              }}
+              keepMounted
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'left',
+              }}
+              open={Boolean(anchorElNav)}
+              onClose={handleCloseNavMenu}
+              sx={{ display: { xs: 'block', md: 'none' } }}
+            >
+              <p>menu</p>
+            </Menu>
+          </Box>
+          <AdbIcon sx={{ display: { xs: 'flex', md: 'none' }, mr: 1 }} />
+          <Typography
+            variant="h5"
+            noWrap
+            component="a"
+            href="#app-bar-with-responsive-menu"
+            sx={{
+              mr: 2,
+              display: { xs: 'flex', md: 'none' },
+              flexGrow: 1,
+              fontFamily: 'monospace',
+              fontWeight: 700,
+              letterSpacing: '.3rem',
+              color: 'inherit',
+              textDecoration: 'none',
+            }}
+          >
+              Checkpoint
+          </Typography>
+          <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' } }}>
+            <p>menu</p>
+          </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
                         <IconButton
-                            size="large"
-                            aria-label="account of current user"
-                            aria-controls="menu-appbar"
-                            aria-haspopup="true"
-                            onClick={handleOpenNavMenu}
+                            onClick={handleFriendRequests}
                             color="inherit"
+                            sx={{ mr: 2 }}
                         >
-                            <MenuIcon />
+                            <PersonAddIcon />
+                            <Typography variant="body1" sx={{ ml: 1 }}>
+                                Demandes d'ami
+                            </Typography>
                         </IconButton>
-                        <Menu
-                            id="menu-appbar"
-                            anchorEl={anchorElNav}
-                            anchorOrigin={{
-                                vertical: 'bottom',
-                                horizontal: 'left',
-                            }}
-                            keepMounted
-                            transformOrigin={{
-                                vertical: 'top',
-                                horizontal: 'left',
-                            }}
-                            open={Boolean(anchorElNav)}
-                            onClose={handleCloseNavMenu}
-                            sx={{ display: { xs: 'block', md: 'none' } }}
-                        >
-                            <p>menu</p>
-                        </Menu>
-                    </Box>
-                    <Typography
-                        variant="h5"
-                        noWrap
-                        component="a"
-                        href="#app-bar-with-responsive-menu"
-                        sx={{
-                            mr: 2,
-                            display: { xs: 'flex', md: 'none' },
-                            flexGrow: 1,
-                            fontFamily: 'monospace',
-                            fontWeight: 700,
-                            letterSpacing: '.3rem',
-                            color: 'inherit',
-                            textDecoration: 'none',
-                        }}
-                    >
-                        Checkpoint
-                    </Typography>
-                    <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' } }}>
-                        <p>menu</p>
                     </Box>
                     <Box sx={{ flexGrow: 0 }}>
                         {isAuthenticated ? (
-                            <Tooltip title={"Options"}>
+                            <Tooltip title={"Paramètres"}>
                                 <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
                                     <Avatar alt="" src="~/public/images/avatar-default.jpg" />
                                 </IconButton>
