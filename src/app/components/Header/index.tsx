@@ -29,7 +29,8 @@ export function Header() {
   function handleLogout() {
       console.log('User logged out');
       localStorage.removeItem('authToken');
-      navigate('/');
+      navigate('/login');
+      window.location.reload();
   }
 
   const settings = ['Se Déconnecter'];
