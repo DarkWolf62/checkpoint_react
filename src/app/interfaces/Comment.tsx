@@ -1,6 +1,7 @@
 export interface Comment {
-    id: string;
+    commentId: string;
     content: string;
+    publishedDate: number;
     postId: string;
     writerId: string;
 }

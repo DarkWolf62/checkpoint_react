@@ -1,45 +1,52 @@
-import {Comment} from "../../../interfaces/Comment";
-import {PostCommentsProps} from "../../../interfaces/PostCommentsProps";
-import {useEffect, useState} from "react";
-import axios from "axios";
+import { useEffect, useState } from "react";
+import { Typography, Box, CircularProgress } from "@mui/material";
+import AddComment from "./../AddComment";
+import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
+import { Comment } from "../../../interfaces/Comment";
 
-const PostComments: React.FC<PostCommentsProps> = ({ postId }) => {
+const PostComments: React.FC<AddCommentProps> = ({ postId, writerId }) => {
     const [comments, setComments] = useState<Comment[]>([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const fetchComments = async () => {
-            try {
-                // Récupère tous les commentaires
-                const response = await axios.get("http://localhost:8080/comments");
-
-                const filteredComments = response.data
-                    .filter((comment: Comment) => comment.postId === postId)
-                    .slice(-2) // On prend les 2 derniers commentaires
-
-                setComments(filteredComments);
-            } catch (error) {
-                console.error("Erreur lors de la récupération des commentaires :", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         fetchComments();
     }, [postId]);
 
-    if (loading) return <p>Chargement des commentaires...</p>;
-    if (comments.length === 0) return <p>Aucun commentaire pour le moment.</p>;
+    const fetchComments = () => {
+        setLoading(true);
+        fetch("/comments/allComment")
+            .then((res) => res.json())
+            .then((data) => {
+                console.log("Données récupérées :", data);
+                const postComments = data.filter((c: Comment) => c.postId === postId);
+                console.log("Commentaires filtrés :", postComments);
+                postComments.sort((a: Comment, b: Comment) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime());
+                setComments(postComments.slice(0, 2)); // Récupère les 2 derniers
+            })
+            .catch((error) => console.error("Erreur lors de la récupération des commentaires :", error))
+            .finally(() => setLoading(false));
+    };
+
+    const refreshComments = () => {
+        fetchComments();
+    };
 
     return (
-        <div className="mt-2 bg-gray-100 p-2 rounded-lg">
-            {comments.map((comment) => (
-                <div key={comment.id} className="border-b pb-2 last:border-none">
-                    <p className="text-sm font-semibold">Utilisateur {comment.writerId}</p>
-                    <p className="text-gray-700">{comment.content}</p>
-                </div>
-            ))}
-        </div>
+        <Box>
+            {loading ? (
+                <CircularProgress size={24} />
+            ) : comments.length === 0 ? (
+                <Typography variant="body2" color="textSecondary">
+                    Aucun commentaire pour l’instant.
+                </Typography>
+            ) : (
+                comments.map((comment: Comment) => (
+                    <Typography key={comment.commentId} variant="body2">
+                        {comment.content}
+                    </Typography>
+                ))
+            )}
+        </Box>
     );
 };
 

@@ -18,8 +18,9 @@ import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import { useNotifications } from "@toolpad/core/useNotifications";
-import PostComments from "../PostComments";
 import Menu from "@mui/material/Menu";
+import AddComment from "../AddComment";
+import PostComments from "../PostComments";
 
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -253,6 +254,11 @@ const AllPosts = () => {
         }
     };
 
+    const refreshComments = (postId: string) => {
+        // Refresh the post's comments by re-fetching the posts
+        fetchData();
+    };
+
     if (isLoading) {
         return (
             <Box display="flex" justifyContent="center" alignItems="center" height="200px">
@@ -314,30 +320,20 @@ const AllPosts = () => {
                             </Box>
                         </CardContent>
                         <CardContent>
-                            <PostComments postId={post.postId} />
+                            {userId && (
+                                <AddComment postId={post.postId} writerId={userId} onCommentAdded={() => refreshComments(post.postId)} />
+                            )}
+                            {userId && (
+                                <PostComments postId={post.postId} writerId={userId} onCommentAdded={() => refreshComments(post.postId)} />
+                            )}
                         </CardContent>
                     </Card>
                 ))
             )}
-            <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-                <MenuItem onClick={handleMenuClose}>Modifier le post</MenuItem>
-            </Menu>
 
-            {selectedPost && (
-                <Box mt={2}>
-                    <TextField
-                        label="Modifier le post"
-                        value={editedContent}
-                        onChange={(e) => setEditedContent(e.target.value)}
-                        fullWidth
-                        multiline
-                        rows={4}
-                    />
-                    <Button onClick={handleEditPost} color="primary" variant="contained" style={{ marginTop: "10px" }}>
-                        Sauvegarder
-                    </Button>
-                </Box>
-            )}
+            <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
+                <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+            </Menu>
         </div>
     );
 };
