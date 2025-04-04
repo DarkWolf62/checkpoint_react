@@ -62,7 +62,7 @@ const AllPosts = () => {
     return (
         <div style={{ maxWidth: "600px", margin: "20px auto" }}>
             {posts.map((post) => (
-                <Card key={post.postId} sx={{ mb: 2 }}>
+                <Card key={post.postId} sx={{ mb: 2, backgroundColor: "#333333"}}>
                     <CardHeader
                         avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                         title={authors[post.author.userId] || 'Auteur'}
