@@ -9,11 +9,10 @@ export function UpdateProfile() {
     const notifications = useNotifications();
     const [userData, setUserData] = React.useState({
         id: '',
-        pseudo: '',
         email: '',
+        pseudo: '',
         avatar: '',
         password: '',
-        role: '',
     });
     const [emailError, setEmailError] = React.useState<string | null>(null);
 
@@ -61,12 +60,48 @@ export function UpdateProfile() {
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        const token = localStorage.getItem('authToken');
+        if (!token) {
+            notifications.show('Authentication token is missing. Please log in again.', {
+                severity: 'error',
+                autoHideDuration: 3000,
+            });
+            navigate('/login');
+            return;
+        }
         if (emailError) {
-            notifications.show('Veuillez entrer une adresse email valide', {
+            notifications.show('Please enter a valid email address.', {
                 severity: 'error',
                 autoHideDuration: 3000,
             });
             return;
+        }
+        try {
+            const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
+                email: userData.email,
+                pseudo: userData.pseudo,
+                avatar: userData.avatar,
+                password: userData.password,
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            console.log('Profile updated successfully:', response.data);
+
+            localStorage.setItem('userData', JSON.stringify(response.data));
+
+            notifications.show('Profile updated successfully!', {
+                severity: 'success',
+                autoHideDuration: 3000,
+            });
+
+            navigate('/home');
+        } catch (err) {
+            notifications.show('Failed to update profile. Please try again.', {
+                severity: 'error',
+                autoHideDuration: 3000,
+            });
         }
     };
 
@@ -133,18 +168,6 @@ export function UpdateProfile() {
                         name="password"
                         autoComplete="password"
                         value={userData.password}
-                        onChange={handleChange}
-                    />
-                    <TextField
-                        variant="outlined"
-                        margin="normal"
-                        required
-                        fullWidth
-                        id="role"
-                        label="role"
-                        name="role"
-                        autoComplete="role"
-                        value={userData.role}
                         onChange={handleChange}
                     />
                     <Button
