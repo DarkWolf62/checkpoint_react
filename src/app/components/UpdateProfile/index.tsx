@@ -11,7 +11,11 @@ export function UpdateProfile() {
         id: '',
         pseudo: '',
         email: '',
+        avatar: '',
+        password: '',
+        role: '',
     });
+    const [emailError, setEmailError] = React.useState<string | null>(null);
 
     React.useEffect(() => {
         const fetchUserId = async () => {
@@ -44,15 +48,33 @@ export function UpdateProfile() {
 
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = event.target;
+        if (name === 'email') {
+            const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailPattern.test(value)) {
+                setEmailError('Adresse mail invalide');
+            } else {
+                setEmailError(null);
+            }
+        }
         setUserData((prevData) => ({ ...prevData, [name]: value }));
     };
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (emailError) {
+            notifications.show('Veuillez entrer une adresse email valide', {
+                severity: 'error',
+                autoHideDuration: 3000,
+            });
+            return;
+        }
         try {
-            const response = await axios.post(`http://localhost:8080/user/updateProfile/${userData.id}`, {
+            const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
                 pseudo: userData.pseudo,
                 email: userData.email,
+                avatar: userData.avatar,
+                password: userData.password,
+                role: userData.role,
             });
             console.log('Profile updated successfully:', response.data);
 
@@ -109,6 +131,44 @@ export function UpdateProfile() {
                         name="email"
                         autoComplete="email"
                         value={userData.email}
+                        onChange={handleChange}
+                        error={!!emailError}
+                        helperText={emailError}
+                    />
+                    <TextField
+                        variant="outlined"
+                        margin="normal"
+                        required
+                        fullWidth
+                        id="avatar"
+                        label="Avatar"
+                        name="avatar"
+                        autoComplete="avatar"
+                        value={userData.avatar}
+                        onChange={handleChange}
+                    />
+                    <TextField
+                        variant="outlined"
+                        margin="normal"
+                        required
+                        fullWidth
+                        id="password"
+                        label="password"
+                        name="password"
+                        autoComplete="password"
+                        value={userData.password}
+                        onChange={handleChange}
+                    />
+                    <TextField
+                        variant="outlined"
+                        margin="normal"
+                        required
+                        fullWidth
+                        id="role"
+                        label="role"
+                        name="role"
+                        autoComplete="role"
+                        value={userData.role}
                         onChange={handleChange}
                     />
                     <Button
