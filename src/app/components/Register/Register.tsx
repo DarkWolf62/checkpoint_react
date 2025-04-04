@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import axios from 'axios';
-import { TextField, Button, Container, Typography, createTheme, ThemeProvider, CssBaseline, Link } from '@mui/material';
+import { TextField, Button, Container, Typography, Link } from '@mui/material';
 import { useNotifications } from '@toolpad/core/useNotifications';
 import {useNavigate} from "react-router-dom";
 
@@ -12,19 +12,6 @@ const Register: React.FC = () => {
   const notifications = useNotifications();
   const navigate = useNavigate();
 
-
-  const darkTheme = createTheme({
-    palette: {
-      mode: 'dark',
-      background: {
-        default: '#000000',
-        paper: '#000000',
-      },
-      text: {
-        primary: '#ffffff',
-      },
-    },
-  });
 
   const validate = (field: string, value: string) => {
     let tempErrors = { ...errors };
@@ -75,8 +62,6 @@ const Register: React.FC = () => {
   };
 
   return (
-    <ThemeProvider theme={darkTheme}>
-      <CssBaseline />
       <Container maxWidth="sm" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <Typography variant="h4" component="h1" gutterBottom>
           Inscription
@@ -124,7 +109,6 @@ const Register: React.FC = () => {
           Vous avez déjà un compte? <Link href="/login" sx={{ color: "text.primary" }}>Connexion</Link>
         </Typography>
       </Container>
-    </ThemeProvider>
   );
 };
 
