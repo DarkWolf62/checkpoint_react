@@ -8,6 +8,7 @@ import {UpdateProfile} from "./UpdateProfile";
 import {FriendRequests} from "./FriendRequests";
 import { Header } from "./Header";
 import Profile from "./Profile";
+import {UpdatePost} from "./Posts/UpdatePost";
 
 function App() {
     const isAuthenticated = !!localStorage.getItem("authToken");
@@ -22,6 +23,7 @@ function App() {
                 <Route path="/create-post" element={isAuthenticated ? <CreatePost /> : <Navigate to="/login" replace />} />
                 <Route path="/update-profile" element={isAuthenticated ? <UpdateProfile /> : <Navigate to="/login" replace />} />
                 <Route path="/friend-requests" element={isAuthenticated ? <FriendRequests /> : <Navigate to="/login" replace />} />
+                <Route path="/update-post/:id" element={isAuthenticated ? <UpdatePost /> : <Navigate to="/login" replace />} />
 
                 <Route path="/login" element={isAuthenticated ? <Navigate to="/home" replace /> : <LoginForm />} />
                 <Route path="/register" element={isAuthenticated ? <Navigate to="/home" replace /> : <Register />} />
