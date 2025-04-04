@@ -4,16 +4,44 @@ import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import reportWebVitals from './reportWebVitals';
 import App from "./app/components/App";
-import { Header } from './app/components/Header';
+
+import { createTheme, CssBaseline, ThemeProvider } from '@mui/material';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
 );
+const darkTheme = createTheme({
+  palette: {
+      mode: "dark",
+      background: {
+          default: "#000000",
+          paper: "#000000",
+      },
+      primary: {
+        main: '#1a237e',
+      },
+      text: {
+          primary: "#ffffff",
+      },
+  },
+  components: {
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          backgroundColor: '#1a237e',
+        },
+      },
+    },
+  },
+});
+
 root.render(
   <React.StrictMode>
       <BrowserRouter>
-          <Header/>
+      <ThemeProvider theme={darkTheme}>
+          <CssBaseline />
           <App/>
+          </ThemeProvider>
       </BrowserRouter>
   </React.StrictMode>
 );

@@ -2,6 +2,7 @@ import React from "react";
 import { Fab } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
+import AllPosts from "../Posts/AllPosts";
 
 export const Home: React.FC = () => {
     const navigate = useNavigate();
@@ -10,6 +11,7 @@ export const Home: React.FC = () => {
         <div>
             <h1>Bienvenue sur la page d'accueil</h1>
             <p>Ceci est un exemple de page d'accueil.</p>
+            <AllPosts></AllPosts>
 
             {/* Bouton fixe en bas à droite */}
             <Fab
