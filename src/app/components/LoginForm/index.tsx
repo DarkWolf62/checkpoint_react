@@ -48,7 +48,6 @@ export const LoginForm: React.FC = () => {
 
     // Fonction de connexion
     const handleLogin = async () => {
-        // Vérification des erreurs avant d'envoyer la requête
         if (!validateEmail(email)) {
             setEmailError(true);
             setEmailHelperText("L'email n'est pas valide");
@@ -81,8 +80,8 @@ export const LoginForm: React.FC = () => {
                 autoHideDuration: 3000,
             });
 
-            // Redirection vers la page d'accueil
             navigate("/home");
+            window.location.reload();
         } catch (err) {
             setLoginError("Email ou mot de passe invalide");
         }
