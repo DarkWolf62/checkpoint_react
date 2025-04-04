@@ -33,7 +33,7 @@ export function Header() {
       window.location.reload();
   }
 
-  const settings = ['Se Déconnecter'];
+  const settings = ['Profil','Se Déconnecter'];
     const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
 
   return (
@@ -135,8 +135,12 @@ export function Header() {
                   {settings.map((setting) => (
                       <MenuItem key={setting} onClick={() => {
                           handleCloseUserMenu();
-                          if (setting === 'Se Déconnecter') {
-                              handleLogout();
+                          switch (setting) {
+                              case 'Profil':
+                                    navigate('/profile');
+                                    break;
+                              case 'Se Déconnecter':
+                                  handleLogout();
                           }
                       }}>
                           <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
