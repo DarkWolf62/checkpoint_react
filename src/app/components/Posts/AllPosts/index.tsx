@@ -5,6 +5,7 @@ import { Post } from "../../../interfaces/Post";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import { useNotifications } from "@toolpad/core/useNotifications";
+import PostComments from "../PostComments";
 
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -240,6 +241,9 @@ const AllPosts = () => {
                                     {likes[post.postId] || 0}
                                 </Typography>
                             </Box>
+                        </CardContent>
+                        <CardContent>
+                            <PostComments postId={post.postId} />
                         </CardContent>
                     </Card>
                 ))
