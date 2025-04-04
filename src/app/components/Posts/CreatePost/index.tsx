@@ -1,5 +1,7 @@
-import React, {useState} from "react";
+import React, {useState, useEffect} from "react";
+import axios from "axios";
 import {createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip} from "@mui/material";
+import { useNavigate } from "react-router-dom";
 
 export const CreatePost: React.FC = () => {
     const [description, setDescription] = useState("");
@@ -7,6 +9,23 @@ export const CreatePost: React.FC = () => {
     const [descriptionHelperText, setDescriptionHelperText] = useState("");
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState("");
+    const [authorId, setAuthorId] = useState<string | null>(null);
+    const navigate = useNavigate();
+
+    useEffect(() => {
+        const fetchUserId = async () => {
+            try {
+                const token = localStorage.getItem("authToken");
+                const response = await axios.get("http://localhost:8080/user/me", {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                setAuthorId(response.data.id);
+            } catch (error) {
+                console.error("Erreur lors de la récupération de l'authorId", error);
+            }
+        };
+        fetchUserId();
+    }, []);
 
     const darkTheme = createTheme({
         palette: {
@@ -21,7 +40,7 @@ export const CreatePost: React.FC = () => {
         },
     });
 
-    const handleSubmit = (event: React.FormEvent) => {
+    const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
 
         if (description.trim() === "") {
@@ -32,8 +51,40 @@ export const CreatePost: React.FC = () => {
 
         setDescriptionError(false);
         setDescriptionHelperText("");
-        console.log("Description:", description);
-        console.log("Hashtags:", hashtags);
+
+        const token = localStorage.getItem("authToken");
+        if (!token || !authorId) {
+            console.error("Utilisateur non authentifié");
+            return;
+        }
+
+        const postData = {
+            content: description,
+            image: "", // Ajout d'une image si nécessaire
+            hashtag: hashtags.map(tag => `#${tag}`).join(" "),
+            authorId: authorId,
+        };
+
+        try {
+            await axios.post("http://localhost:8080/post", postData, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            navigate("/home");
+        } catch (error) {
+            console.error("Erreur lors de la publication du post", error);
+        }
+    };
+
+    const handleHashtagInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const value = event.target.value;
+        if (value.includes(" ")) {
+            const newHashtags = value.trim().split(" ").filter(tag => tag !== "");
+            const uniqueNewHashtags = newHashtags.filter(tag => !hashtags.includes(tag));
+            setHashtags([...hashtags, ...uniqueNewHashtags]);
+            setHashtagInput("");
+        } else {
+            setHashtagInput(value);
+        }
     };
 
     const handleHashtagKeyPress = (event: React.KeyboardEvent) => {
@@ -97,16 +148,9 @@ export const CreatePost: React.FC = () => {
                             onChange={(e) => setDescription(e.target.value)}
                             error={descriptionError}
                             helperText={descriptionHelperText}
-                            sx={{
-                                backgroundColor: "#222",
-                                borderRadius: 1,
-                            }}
-                            InputLabelProps={{
-                                style: {color: "#ffffff"},
-                            }}
-                            InputProps={{
-                                style: {color: "#ffffff"},
-                            }}
+                            sx={{ backgroundColor: "#222", borderRadius: 1 }}
+                            InputLabelProps={{ style: { color: "#ffffff" } }}
+                            InputProps={{ style: { color: "#ffffff" } }}
                         />
 
                         <TextField
@@ -114,30 +158,20 @@ export const CreatePost: React.FC = () => {
                             variant="outlined"
                             fullWidth
                             value={hashtagInput}
-                            onChange={(e) => setHashtagInput(e.target.value)}
+                            onChange={handleHashtagInputChange}
                             onKeyPress={handleHashtagKeyPress}
-                            sx={{
-                                backgroundColor: "#222",
-                                borderRadius: 1,
-                            }}
-                            InputLabelProps={{
-                                style: {color: "#ffffff"},
-                            }}
-                            InputProps={{
-                                style: {color: "#ffffff"},
-                            }}
+                            sx={{ backgroundColor: "#222", borderRadius: 1 }}
+                            InputLabelProps={{ style: { color: "#ffffff" } }}
+                            InputProps={{ style: { color: "#ffffff" } }}
                         />
 
-                        <Box sx={{display: "flex", flexWrap: "wrap", gap: 1}}>
+                        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                             {hashtags.map((tag, index) => (
                                 <Chip
                                     key={index}
                                     label={`#${tag}`}
                                     onDelete={() => removeHashtag(tag)}
-                                    sx={{
-                                        backgroundColor: "#4169E1",
-                                        color: "#ffffff",
-                                    }}
+                                    sx={{ backgroundColor: "#4169E1", color: "#ffffff" }}
                                 />
                             ))}
                         </Box>
@@ -147,7 +181,7 @@ export const CreatePost: React.FC = () => {
                             variant="contained"
                             sx={{
                                 backgroundColor: "#4169E1",
-                                "&:hover": {backgroundColor: "#3656B3"},
+                                "&:hover": { backgroundColor: "#3656B3" },
                                 width: "100px",
                                 alignSelf: "center",
                                 color: "white",
