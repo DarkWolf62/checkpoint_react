@@ -279,6 +279,30 @@ const AllPosts = () => {
                     </Card>
                 ))
             )}
+            {posts.map((post) => (
+                <Card key={post.postId} sx={{ mb: 2, backgroundColor: "#333333"}}>
+                    <CardHeader
+                        avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
+                        title={authors[post.author.userId] || 'Auteur'}
+                        subheader={new Date(post.publishedDate).toLocaleString()}
+                    />
+                    <CardContent>
+                        <Typography variant="body1">{post.content}</Typography>
+                        {post.hashtag && (
+                            <Typography variant="body2" color="textSecondary" style={{ marginTop: "8px" }}>
+                                {post.hashtag} {/* Affiche les hashtags */}
+                            </Typography>
+                        )}
+                        {post.image && (
+                            <img
+                                src={post.image}
+                                alt="Post"
+                                style={{ width: "100%", marginTop: "10px", borderRadius: "10px" }}
+                            />
+                        )}
+                    </CardContent>
+                </Card>
+            ))}
         </div>
     );
 };
