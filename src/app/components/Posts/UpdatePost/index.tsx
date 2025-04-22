@@ -1,42 +1,39 @@
-import React, {useState, useEffect} from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
-import {createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip} from "@mui/material";
-import {useNavigate, useParams} from "react-router-dom";
+import {
+    createTheme,
+    ThemeProvider,
+    CssBaseline,
+    Box,
+    Typography,
+    TextField,
+    Button,
+    Chip
+} from "@mui/material";
+import { useNavigate, useParams } from "react-router-dom";
+import { Post } from "../../../interfaces/Post";
 
 export const UpdatePost: React.FC = () => {
-    const {id} = useParams();
+    const { id } = useParams();
+    const [post, setPost] = useState<Post | null>(null);
+    const [descriptionError, setDescriptionError] = useState(false);
+    const [descriptionHelperText, setDescriptionHelperText] = useState("");
     const [description, setDescription] = useState("");
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState("");
-    const [authorId, setAuthorId] = useState<string | null>(null);
     const navigate = useNavigate();
-
-    // Récupération de l'auteur du post
-    useEffect(() => {
-        const fetchUserId = async () => {
-            try {
-                const token = localStorage.getItem("authToken");
-                const response = await axios.get("http://localhost:8080/user/me", {
-                    headers: {Authorization: `Bearer ${token}`},
-                });
-                setAuthorId(response.data.id);
-            } catch (error) {
-                console.error("Erreur lors de la récupération de l'authorId", error);
-            }
-        };
-        fetchUserId();
-    }, []);
 
     // Récupération du post existant
     useEffect(() => {
         const fetchPostData = async () => {
             try {
                 const token = localStorage.getItem("authToken");
-                const response = await axios.get(`http://localhost:8080/post/${id}`, {
-                    headers: {Authorization: `Bearer ${token}`},
+                const response = await axios.get<Post>(`http://localhost:8080/post/${id}`, {
+                    headers: { Authorization: `Bearer ${token}` },
                 });
+                setPost(response.data);
                 setDescription(response.data.content);
-                setHashtags(response.data.hashtag.split(" ").map((tag: string) => tag.replace("#", "")));
+                setHashtags(response.data.hashtag.split(" ").map(tag => tag.replace("#", "")));
             } catch (error) {
                 console.error("Erreur lors de la récupération du post", error);
             }
@@ -47,8 +44,8 @@ export const UpdatePost: React.FC = () => {
     const darkTheme = createTheme({
         palette: {
             mode: "dark",
-            background: {default: "#000000", paper: "#333333"},
-            text: {primary: "#ffffff"},
+            background: { default: "#000000", paper: "#333333" },
+            text: { primary: "#ffffff" },
         },
     });
 
@@ -57,9 +54,10 @@ export const UpdatePost: React.FC = () => {
     };
 
     const handleAddHashtag = () => {
-        if (hashtagInput.trim() && !hashtags.includes(hashtagInput.trim())) {
-            setHashtags([...hashtags, hashtagInput.trim()]);
-            setHashtagInput(""); // Clear input after adding
+        const trimmed = hashtagInput.trim();
+        if (trimmed && !hashtags.includes(trimmed)) {
+            setHashtags([...hashtags, trimmed]);
+            setHashtagInput("");
         }
     };
 
@@ -69,22 +67,32 @@ export const UpdatePost: React.FC = () => {
 
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
+        if (!post) return;
 
-        const token = localStorage.getItem("authToken");
-        if (!token || !authorId) {
-            console.error("Utilisateur non authentifié ou authorId introuvable");
+        if (description.trim() === "") {
+            setDescriptionError(true);
+            setDescriptionHelperText("La description ne peut pas être vide.");
             return;
         }
 
-        const updatedPost = {
+        const token = localStorage.getItem("authToken");
+        if (!token) {
+            console.error("Utilisateur non authentifié");
+            return;
+        }
+
+        const updatedPost: Post = {
+            ...post,
             content: description,
             hashtag: hashtags.map(tag => `#${tag}`).join(" "),
-            author: authorId, // Ajout de l'authorId au post
+            authorId: post.author.userId
         };
+
+        console.log(updatedPost)
 
         try {
             await axios.put(`http://localhost:8080/post/${id}`, updatedPost, {
-                headers: {Authorization: `Bearer ${token}`},
+                headers: { Authorization: `Bearer ${token}` },
             });
             navigate("/home");
         } catch (error) {
@@ -92,9 +100,20 @@ export const UpdatePost: React.FC = () => {
         }
     };
 
+    if (!post) {
+        return (
+            <ThemeProvider theme={darkTheme}>
+                <CssBaseline />
+                <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}>
+                    <Typography variant="h6">Chargement du post...</Typography>
+                </Box>
+            </ThemeProvider>
+        );
+    }
+
     return (
         <ThemeProvider theme={darkTheme}>
-            <CssBaseline/>
+            <CssBaseline />
             <Box
                 sx={{
                     minHeight: "100vh",
@@ -120,8 +139,7 @@ export const UpdatePost: React.FC = () => {
                     <Typography variant="h4" gutterBottom>
                         Modifier le post
                     </Typography>
-                    <Box component="form" onSubmit={handleSubmit}
-                         sx={{display: "flex", flexDirection: "column", gap: 2}}>
+                    <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                         <TextField
                             label="Description"
                             variant="outlined"
@@ -130,30 +148,36 @@ export const UpdatePost: React.FC = () => {
                             maxRows={10}
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            sx={{backgroundColor: "#222", borderRadius: 1}}
-                            InputLabelProps={{style: {color: "#ffffff"}}}
-                            InputProps={{style: {color: "#ffffff"}}}
+                            error={descriptionError}
+                            helperText={descriptionHelperText}
+                            sx={{ backgroundColor: "#222", borderRadius: 1 }}
+                            InputLabelProps={{ style: { color: "#ffffff" } }}
+                            InputProps={{ style: { color: "#ffffff" } }}
                         />
-                        <Box sx={{display: "flex", alignItems: "center"}}>
+                        <Box sx={{ display: "flex", alignItems: "center", flexDirection: "column", gap: "12px" }}>
                             <TextField
                                 label="Ajouter un hashtag"
                                 variant="outlined"
                                 fullWidth
                                 value={hashtagInput}
                                 onChange={handleHashtagInputChange}
-                                onKeyPress={handleHashtagKeyPress}
-                                sx={{backgroundColor: "#222", borderRadius: 1}}
-                                InputLabelProps={{style: {color: "#ffffff"}}}
-                                InputProps={{style: {color: "#ffffff"}}}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        handleAddHashtag();
+                                    }
+                                }}
+                                sx={{ backgroundColor: "#222", borderRadius: 1 }}
+                                InputLabelProps={{ style: { color: "#ffffff" } }}
+                                InputProps={{ style: { color: "#ffffff" } }}
                             />
-
-                            <Box sx={{display: "flex", flexWrap: "wrap", gap: 1}}>
+                            <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
                                 {hashtags.map((tag, index) => (
                                     <Chip
                                         key={index}
                                         label={`#${tag}`}
-                                        onDelete={() => removeHashtag(tag)}
-                                        sx={{backgroundColor: "#4169E1", color: "#ffffff"}}
+                                        onDelete={() => handleDeleteHashtag(tag)}
+                                        sx={{ backgroundColor: "#4169E1", color: "#ffffff" }}
                                     />
                                 ))}
                             </Box>
@@ -162,7 +186,7 @@ export const UpdatePost: React.FC = () => {
                                 variant="contained"
                                 sx={{
                                     backgroundColor: "#4169E1",
-                                    "&:hover": {backgroundColor: "#3656B3"},
+                                    "&:hover": { backgroundColor: "#3656B3" },
                                     width: "100px",
                                     alignSelf: "center",
                                     color: "white",
@@ -173,6 +197,7 @@ export const UpdatePost: React.FC = () => {
                         </Box>
                     </Box>
                 </Box>
+            </Box>
         </ThemeProvider>
-);
+    );
 };
