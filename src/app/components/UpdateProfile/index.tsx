@@ -58,6 +58,15 @@ export function UpdateProfile() {
         setUserData((prevData) => ({ ...prevData, [name]: value }));
     };
 
+    const handleChangeAvatar = () => {
+        const images = [
+            '/images/avatarGenere/_2961.png',
+        ];
+
+        const randomImage = images[Math.floor(Math.random() * images.length)];
+        setUserData((prevData) => ({ ...prevData, avatar: randomImage }));
+    };
+
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const token = localStorage.getItem('authToken');
@@ -151,18 +160,6 @@ export function UpdateProfile() {
                         margin="normal"
                         required
                         fullWidth
-                        id="avatar"
-                        label="Avatar"
-                        name="avatar"
-                        autoComplete="avatar"
-                        value={userData.avatar}
-                        onChange={handleChange}
-                    />
-                    <TextField
-                        variant="outlined"
-                        margin="normal"
-                        required
-                        fullWidth
                         id="password"
                         label="password"
                         name="password"
@@ -171,11 +168,21 @@ export function UpdateProfile() {
                         onChange={handleChange}
                     />
                     <Button
+                        type="button"
+                        fullWidth
+                        variant="contained"
+                        color="primary"
+                        sx={{ mt: 2, mb: 1 }}
+                        onClick={handleChangeAvatar}
+                    >
+                        Modifier mon avatar
+                    </Button>
+                    <Button
                         type="submit"
                         fullWidth
                         variant="contained"
                         color="primary"
-                        sx={{ mt: 3, mb: 2 }}
+                        sx={{ mt: 1, mb: 2 }}
                     >
                         Enregistrer
                     </Button>

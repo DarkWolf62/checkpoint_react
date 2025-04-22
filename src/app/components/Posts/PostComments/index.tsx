@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Typography, Box, CircularProgress } from "@mui/material";
-import AddComment from "./../AddComment";
 import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
 import { Comment } from "../../../interfaces/Comment";
 
@@ -34,10 +33,6 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId }) => {
                 console.error("Erreur lors de la récupération des commentaires :", error);
             })
             .finally(() => setLoading(false));
-    };
-
-    const refreshComments = () => {
-        fetchComments();
     };
 
     return (
