@@ -1,35 +1,72 @@
 import { useState, useEffect } from "react";
-import { Card, CardHeader, CardContent, Typography, Avatar, CircularProgress, Box, IconButton } from "@mui/material";
+import {
+    Card, CardHeader, CardContent, Typography,
+    Avatar, CircularProgress, Box, IconButton
+} from "@mui/material";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import AddComment from "../AddComment";
 import { OnePostProps } from "../../../interfaces/OnePostProps";
 import { Comment } from "../../../interfaces/Comment";
 
+interface CommentWithUsername extends Comment {
+    username: string;
+}
+
 const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
     const [likeCount, setLikeCount] = useState<number>(likes);
     const [isLiking, setIsLiking] = useState<boolean>(false);
-    const [comments, setComments] = useState<Comment[]>([]);
+    const [comments, setComments] = useState<CommentWithUsername[]>([]);
     const [loadingComments, setLoadingComments] = useState<boolean>(true);
+    const token = localStorage.getItem("authToken");
 
     useEffect(() => {
         fetchComments();
     }, [post.postId]);
 
+    const fetchUsername = async (userId: string): Promise<string> => {
+        try {
+            const res = await fetch(`http://localhost:8080/user/${userId}`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            if (!res.ok) throw new Error();
+            const user = await res.json();
+            return user.username;
+        } catch (err) {
+            console.error(`Erreur lors de la récupération du username pour l'ID ${userId}`, err);
+            return "Utilisateur inconnu";
+        }
+    };
+
     const fetchComments = async () => {
         setLoadingComments(true);
         try {
-            const response = await fetch(`http://localhost:8080/comment/allComment?postId=${post.postId}`);
-            if (!response.ok) {
-                throw new Error(`Erreur HTTP : ${response.status}`);
-            }
-            const data = await response.json();
-            setComments(
-                data.filter((comment: Comment) => comment.postId === post.postId) // Filtrer par postId
-                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate) // Tri décroissant
+            const res = await fetch(`http://localhost:8080/comment/allComment?postId=${post.postId}`, {
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            });
+            if (!res.ok) throw new Error(`Erreur HTTP : ${res.status}`);
+            const data: Comment[] = await res.json();
+
+            const filteredSortedComments = data
+                .filter((comment) => comment.postId === post.postId)
+                .sort((a, b) => b.publishedDate - a.publishedDate);
+
+            const commentsWithUsernames = await Promise.all(
+                filteredSortedComments.map(async (comment) => ({
+                    ...comment,
+                    username: await fetchUsername(comment.writerId),
+                }))
             );
-        } catch (error) {
-            console.error("Erreur lors de la récupération des commentaires :", error);
+
+            setComments(commentsWithUsernames);
+        } catch (err) {
+            console.error("Erreur lors de la récupération des commentaires :", err);
         } finally {
             setLoadingComments(false);
         }
@@ -42,12 +79,13 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
                 },
                 body: JSON.stringify({ postId: post.postId, userId: post.author.userId }),
             });
             setLikeCount((prev) => prev + 1);
-        } catch (error) {
-            console.error("Erreur lors du like :", error);
+        } catch (err) {
+            console.error("Erreur lors du like :", err);
         } finally {
             setIsLiking(false);
         }
@@ -58,10 +96,13 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
         try {
             await fetch(`http://localhost:8080/like/post/${post.postId}/user/${post.author.userId}`, {
                 method: "DELETE",
+                headers: {
+                    "Authorization": `Bearer ${token}`
+                }
             });
             setLikeCount((prev) => Math.max(prev - 1, 0));
-        } catch (error) {
-            console.error("Erreur lors du dislike :", error);
+        } catch (err) {
+            console.error("Erreur lors du dislike :", err);
         } finally {
             setIsLiking(false);
         }
@@ -89,7 +130,7 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
             <CardContent>
                 <Typography variant="body1">{post.content}</Typography>
                 {post.hashtag && (
-                    <Typography variant="body2" color="textSecondary" style={{ marginTop: "8px" }}>
+                    <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
                         {post.hashtag}
                     </Typography>
                 )}
@@ -125,9 +166,12 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
                         </Typography>
                     ) : (
                         comments.map((comment) => (
-                            <Box key={comment.commentId} style={{ marginTop: "8px" }}>
+                            <Box key={comment.commentId} sx={{ mt: 1 }}>
                                 <Typography variant="body2" color="textPrimary">
-                                    {comment.content}
+                                    <strong>{comment.username}</strong>: {comment.content}
+                                </Typography>
+                                <Typography variant="caption" color="textSecondary">
+                                    {new Date(comment.publishedDate).toLocaleString()}
                                 </Typography>
                             </Box>
                         ))

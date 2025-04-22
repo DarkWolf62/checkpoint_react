@@ -1,17 +1,46 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { TextField, Button, Box } from "@mui/material";
-import {AddCommentProps} from "../../../interfaces/AddCommentsProps";
+import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
 
-const AddComment: React.FC<AddCommentProps> = ({ postId, writerId, onCommentAdded }) => {
+const AddComment: React.FC<AddCommentProps> = ({ postId, onCommentAdded }) => {
     const [comment, setComment] = useState("");
     const [loading, setLoading] = useState(false);
+    const [userId, setUserId] = useState<string | null>(null);
+
+    // Récupérer l'utilisateur connecté avec la route /user/me
+    const fetchUserData = async () => {
+        const token = localStorage.getItem("authToken");
+        if (!token) {
+            console.error("Token non trouvé");
+            return;
+        }
+
+        try {
+            const response = await fetch("http://localhost:8080/user/me", {
+                method: "GET",
+                headers: {
+                    "Authorization": `Bearer ${token}`,
+                },
+            });
+
+            if (!response.ok) {
+                throw new Error("Erreur lors de la récupération des informations de l'utilisateur");
+            }
+
+            const userData = await response.json();
+            setUserId(userData.id); // Ou toute autre propriété (comme pseudo) que tu veux récupérer
+        } catch (error) {
+            console.error(error);
+        }
+    };
 
     const handleSubmit = async () => {
-        if (!comment.trim()) return;
+        if (!comment.trim() || !userId) return;
 
         setLoading(true);
         try {
             const token = localStorage.getItem("authToken");
+            if (!token) throw new Error("Token non trouvé");
 
             const response = await fetch("http://localhost:8080/comment/createComment", {
                 method: "POST",
@@ -22,7 +51,7 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, writerId, onCommentAdde
                 body: JSON.stringify({
                     content: comment,
                     postId,
-                    writerId,
+                    writerId: userId, // Utilisation du userId récupéré
                 }),
             });
 
@@ -36,6 +65,11 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, writerId, onCommentAdde
             setLoading(false);
         }
     };
+
+    // Récupérer les infos utilisateur lors du premier rendu
+    React.useEffect(() => {
+        fetchUserData();
+    }, []);
 
     return (
         <Box display="flex" alignItems="center" mt={1}>
