@@ -14,16 +14,25 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId }) => {
 
     const fetchComments = () => {
         setLoading(true);
-        fetch("/comments/allComment")
-            .then((res) => res.json())
-            .then((data) => {
-                console.log("Données récupérées :", data);
-                const postComments = data.filter((c: Comment) => c.postId === postId);
-                console.log("Commentaires filtrés :", postComments);
-                postComments.sort((a: Comment, b: Comment) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime());
-                setComments(postComments.slice(0, 2)); // Récupère les 2 derniers
+        fetch("http://localhost:8080/comment/allComment")
+            .then((res) => {
+                if (!res.ok) {
+                    throw new Error(`Erreur HTTP : ${res.status}`);
+                }
+                return res.json();
             })
-            .catch((error) => console.error("Erreur lors de la récupération des commentaires :", error))
+            .then((data) => {
+                const postComments = data
+                    .filter((c: Comment) => c.postId === postId)
+                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate) // Tri décroissant
+                    .slice(0, 2); // Limite à 2 commentaires
+
+                console.log("Dates des commentaires triés :", postComments.map((c: { publishedDate: any; }) => c.publishedDate));
+                setComments(postComments);
+            })
+            .catch((error) => {
+                console.error("Erreur lors de la récupération des commentaires :", error);
+            })
             .finally(() => setLoading(false));
     };
 

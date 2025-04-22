@@ -13,7 +13,7 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, writerId, onCommentAdde
         try {
             const token = localStorage.getItem("authToken");
 
-            const response = await fetch("/comment/createComment", {
+            const response = await fetch("http://localhost:8080/comment/createComment", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
