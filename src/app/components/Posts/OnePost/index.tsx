@@ -170,9 +170,6 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
                                 <Typography variant="body2" color="textPrimary">
                                     <strong>{comment.username}</strong>: {comment.content}
                                 </Typography>
-                                <Typography variant="caption" color="textSecondary">
-                                    {new Date(comment.publishedDate).toLocaleString()}
-                                </Typography>
                             </Box>
                         ))
                     )}

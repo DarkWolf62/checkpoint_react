@@ -549,7 +549,6 @@ const AllPosts = () => {
                                 )
                             }
                             title={authors[post.author.userId] || 'Auteur'}
-                            subheader={new Date(post.publishedDate).toLocaleString()}
                         />
                         <CardContent>
                             <Typography variant="body1">{post.content}</Typography>
