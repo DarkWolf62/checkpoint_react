@@ -10,7 +10,6 @@ import {
     Box,
     CircularProgress,
     MenuItem,
-    TextField,
     Button,
 } from "@mui/material";
 import { Post } from "../../../interfaces/Post";
@@ -21,6 +20,11 @@ import { useNotifications } from "@toolpad/core/useNotifications";
 import Menu from "@mui/material/Menu";
 import AddComment from "../AddComment";
 import PostComments from "../PostComments";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
 
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -31,6 +35,8 @@ const AllPosts = () => {
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [selectedPost, setSelectedPost] = useState<string | null>(null);
     const [editedContent, setEditedContent] = useState<string>("");
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [postToDelete, setPostToDelete] = useState<string | null>(null);
     const notifications = useNotifications();
 
     useEffect(() => {
@@ -78,33 +84,39 @@ const AllPosts = () => {
                 getAuthHeaders()
             );
 
-            const sortedPosts = response.data.sort(
-                (a: Post, b: Post) =>
-                    new Date(b.publishedDate).getTime() -
-                    new Date(a.publishedDate).getTime()
-            );
-            setPosts(sortedPosts);
+            console.log(response.data); // Inspect the API response
 
-            const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
-                if (!acc.includes(post.author.userId)) {
-                    acc.push(post.author.userId);
-                }
-                return acc;
-            }, []);
-            const usersResponse = await Promise.all(
-                userIds.map((userId: string) =>
-                    axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
-                )
-            );
+            if (Array.isArray(response.data)) {
+                const sortedPosts = response.data.sort(
+                    (a: Post, b: Post) =>
+                        new Date(b.publishedDate).getTime() -
+                        new Date(a.publishedDate).getTime()
+                );
+                setPosts(sortedPosts);
 
-            const authorPseudos: Record<string, string> = {};
-            usersResponse.forEach((res) => {
-                const user = res.data;
-                authorPseudos[user.userId] = user.pseudo;
-            });
-            setAuthors(authorPseudos);
+                const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
+                    if (!acc.includes(post.author.userId)) {
+                        acc.push(post.author.userId);
+                    }
+                    return acc;
+                }, []);
+                const usersResponse = await Promise.all(
+                    userIds.map((userId: string) =>
+                        axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
+                    )
+                );
 
-            await fetchLikesCount(sortedPosts);
+                const authorPseudos: Record<string, string> = {};
+                usersResponse.forEach((res) => {
+                    const user = res.data;
+                    authorPseudos[user.userId] = user.pseudo;
+                });
+                setAuthors(authorPseudos);
+
+                await fetchLikesCount(sortedPosts);
+            } else {
+                setPosts([]);
+            }
         } catch (error) {
             console.error("Erreur lors de la récupération des données", error);
         } finally {
@@ -218,6 +230,41 @@ const AllPosts = () => {
         }
     };
 
+    const handleOpenDialog = (postId: string | null) => {
+        setPostToDelete(postId);
+        setIsDialogOpen(true);
+    };
+
+    const handleCloseDialog = () => {
+        setIsDialogOpen(false);
+        setPostToDelete(null);
+    };
+
+    const handleDeletePost = async () => {
+        if (!postToDelete) return;
+
+        try {
+            await axios.delete(`http://localhost:8080/post/${postToDelete}`, getAuthHeaders());
+
+            notifications.show("Post supprimé avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
+            // Re-fetch posts to update UI
+            await fetchData();
+
+            // Check if posts array is empty
+            if (posts.length === 0) {
+                setPosts([]);
+            }
+
+            handleMenuClose();
+        } catch (error) {
+            console.error("Erreur lors de la suppression du post", error);
+        }
+    };
+
     const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, postId: string) => {
         setAnchorEl(event.currentTarget);
         setSelectedPost(postId);
@@ -269,6 +316,8 @@ const AllPosts = () => {
             </Box>
         );
     }
+
+
 
     return (
         <div style={{ maxWidth: "600px", margin: "20px auto" }}>
@@ -330,10 +379,40 @@ const AllPosts = () => {
                     </Card>
                 ))
             )}
-
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+                <MenuItem onClick={() => handleOpenDialog(selectedPost)}>Supprimer le post</MenuItem>
             </Menu>
+
+            <Dialog
+                open={isDialogOpen}
+                onClose={handleCloseDialog}
+                aria-labelledby="alert-dialog-title"
+                aria-describedby="alert-dialog-description"
+            >
+                <DialogTitle id="alert-dialog-title">{"Confirmer la suppression"}</DialogTitle>
+                <DialogContent>
+                    <DialogContentText id="alert-dialog-description">
+                        Êtes-vous sûr de vouloir supprimer ce post ?
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDialog} color="primary">
+                        Annuler
+                    </Button>
+                    <Button
+                        onClick={async () => {
+                            await handleDeletePost();
+                            handleCloseDialog();
+                        }}
+                        color="primary"
+                        autoFocus
+                    >
+                        Supprimer
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
         </div>
     );
 };
