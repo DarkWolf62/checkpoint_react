@@ -3,7 +3,7 @@ import { Typography, Box, CircularProgress } from "@mui/material";
 import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
 import { Comment } from "../../../interfaces/Comment";
 
-const PostComments: React.FC<AddCommentProps> = ({ postId, writerId, showAllComments = false, commentLimit = 2 }) => {
+const PostComments: React.FC<AddCommentProps> = ({ postId, showAllComments = false, commentLimit = 2 }) => {
     const [comments, setComments] = useState<Comment[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -28,10 +28,9 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId, showAllComm
                 return res.json();
             })
             .then((data) => {
-                const postComments = data
-                    .filter((c: Comment) => c.postId === postId)
-                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate);
+                const postComments = data.filter((c: Comment) => c.postId === postId);
 
+                // Afficher uniquement les derniers commentaires selon `showAllComments` et `commentLimit`
                 setComments(showAllComments ? postComments : postComments.slice(0, commentLimit));
             })
             .catch((error) => {
