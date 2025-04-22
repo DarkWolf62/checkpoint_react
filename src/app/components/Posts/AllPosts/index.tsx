@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, ChangeEvent, KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import {
@@ -11,13 +11,50 @@ import {
     Box,
     CircularProgress,
     MenuItem,
+    Button,
+    styled,
+    Paper,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogContentText,
+    DialogTitle,
+    Divider,
+    InputBase,
+    Chip,
 } from "@mui/material";
 import { Post } from "../../../interfaces/Post";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
-import ThumbDownIcon from "@mui/icons-material/ThumbDown";
-import MoreVertIcon from "@mui/icons-material/MoreVert";
+import ThumbDownIcon from '@mui/icons-material/ThumbDown';
+import { SearchResult } from "../../../interfaces/SearchResult";
+import SearchIcon from '@mui/icons-material/Search';
 import { useNotifications } from "@toolpad/core/useNotifications";
+import PostComments from "../PostComments";
+import MoreVertIcon from '@mui/icons-material/MoreVert';
+import OnePost from "../OnePost";
 import Menu from "@mui/material/Menu";
+
+const StyledPaper = styled(Paper)(({ theme }) => ({
+    padding: theme.spacing(1),
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing(1),
+    border: `1px solid ${theme.palette.divider}`,
+    '&:focus-within': {
+        borderColor: theme.palette.primary.main,
+    }
+}));
+
+const StyledCard = styled(Card)(({ theme }) => ({
+    marginBottom: theme.spacing(2),
+    backgroundColor: "#333333",
+    transition: "background-color 0.3s ease",
+    cursor: "pointer",
+    "&:hover": {
+        backgroundColor: "#444444", // Couleur légèrement plus claire au survol
+    }
+}));
 
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
@@ -25,8 +62,116 @@ const AllPosts = () => {
     const [likes, setLikes] = useState<Record<string, number>>({});
     const [userId, setUserId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
+
+    const [inputValue, setInputValue] = useState<string>('');
+    const [hashtags, setHashtags] = useState<string[]>([]);
+    const [searchText, setSearchText] = useState<string>('');
+    const [result, setResult] = useState<SearchResult>({ hashtags: '', content: '' });
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    // Nouveaux états pour gérer le survol et l'affichage d'un post individuel
+    const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
+
+    const processInput = (value: string): void => {
+        const hashtagRegex = /#(\w+)/g;
+        const matches = Array.from(value.matchAll(hashtagRegex));
+        const extractedHashtags: string[] = matches.map(match => match[0]);
+        let searchOnlyText: string = value;
+        matches.forEach(match => {
+            searchOnlyText = searchOnlyText.replace(match[0], ' ');
+        });
+        searchOnlyText = searchOnlyText.trim();
+        setHashtags(extractedHashtags);
+        setSearchText(searchOnlyText);
+        setResult({
+            hashtags: extractedHashtags.join(" "),
+            content: searchOnlyText
+        });
+    };
+
+    const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
+        const newValue = e.target.value;
+        setInputValue(newValue);
+        processInput(newValue);
+    };
+
+    const removeHashtag = (tag: string): void => {
+        const newValue = inputValue.replace(tag, '').replace(/\s+/g, ' ').trim();
+        setInputValue(newValue);
+        processInput(newValue);
+        inputRef.current?.focus();
+    };
+
+    const handleSearch = async () => {
+        setIsLoading(true);
+        try {
+            const token = localStorage.getItem("authToken");
+
+            // Prepare a single hashtag string by extracting hashtag text and joining with spaces
+            // Remove the # character from each hashtag
+            const hashtagString = hashtags.length > 0
+                ? hashtags.map(tag => tag.replace('#', '')).join(' ')
+                : "";
+
+            // Create search payload with content and hashtag as string
+            const response = await axios.get("http://localhost:8080/post/search", {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                },
+                params: {
+                    content: searchText,
+                    hashtag: hashtagString
+                }
+            });
+
+
+            // 1. Récupérer l'ID de l'utilisateur connecté
+            const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
+            const currentUserId = userResponse.data.id;
+            setUserId(currentUserId);
+
+
+            const sortedPosts = response.data.sort(
+                (a: Post, b: Post) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
+            );
+
+            setPosts(sortedPosts);
+            const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
+                if (!acc.includes(post.author.userId)) {
+                    acc.push(post.author.userId);
+                }
+                return acc;
+            }, []);
+            const usersResponse = await Promise.all(
+                userIds.map((userId: string) =>
+                    axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
+                )
+            );
+
+            const authorPseudos: Record<string, string> = {};
+            usersResponse.forEach((res) => {
+                const user = res.data;
+                authorPseudos[user.userId] = user.pseudo;
+            });
+            setAuthors(authorPseudos);
+
+            // 4. Récupérer le nombre de likes pour chaque post
+            await fetchLikesCount(sortedPosts);
+
+            // 5. Récupérer les posts likés par l'utilisateur
+            //await fetchUserLikes(currentUserId);
+        } catch (error) {
+            console.error("Erreur lors de la recherche des posts", error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const [selectedPost, setSelectedPost] = useState<string | null>(null);
+    const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+    const [selectedPostMenu, setSelectedPostMenu] = useState<string | null>(null);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [postToDelete, setPostToDelete] = useState<string | null>(null);
     const notifications = useNotifications();
     const navigate = useNavigate();
 
@@ -61,36 +206,51 @@ const AllPosts = () => {
                 return;
             }
 
-            const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
+            const userResponse = await axios.get(
+                "http://localhost:8080/user/me",
+                getAuthHeaders()
+            );
             const currentUserId = userResponse.data.id;
             setUserId(currentUserId);
 
-            const response = await axios.get("http://localhost:8080/post", getAuthHeaders());
-
-            const sortedPosts = response.data.sort(
-                (a: Post, b: Post) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
-            );
-            setPosts(sortedPosts);
-
-            const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
-                if (!acc.includes(post.author.userId)) {
-                    acc.push(post.author.userId);
-                }
-                return acc;
-            }, []);
-            const usersResponse = await Promise.all(
-                userIds.map((userId: string) =>
-                    axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
-                )
+            const response = await axios.get(
+                "http://localhost:8080/post",
+                getAuthHeaders()
             );
 
-            const authorPseudos: Record<string, string> = {};
-            usersResponse.forEach((res) => {
-                const user = res.data;
-                authorPseudos[user.userId] = user.pseudo;
-            });
-            setAuthors(authorPseudos);
+            console.log(response.data); // Inspect the API response
 
+            if (Array.isArray(response.data)) {
+                const sortedPosts = response.data.sort(
+                    (a: Post, b: Post) =>
+                        new Date(b.publishedDate).getTime() -
+                        new Date(a.publishedDate).getTime()
+                );
+                setPosts(sortedPosts);
+
+                const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
+                    if (!acc.includes(post.author.userId)) {
+                        acc.push(post.author.userId);
+                    }
+                    return acc;
+                }, []);
+                const usersResponse = await Promise.all(
+                    userIds.map((userId: string) =>
+                        axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders())
+                    )
+                );
+
+                const authorPseudos: Record<string, string> = {};
+                usersResponse.forEach((res) => {
+                    const user = res.data;
+                    authorPseudos[user.userId] = user.pseudo;
+                });
+                setAuthors(authorPseudos);
+
+                await fetchLikesCount(sortedPosts);
+            } else {
+                setPosts([]);
+            }
         } catch (error) {
             console.error("Erreur lors de la récupération des données", error);
         } finally {
@@ -98,20 +258,209 @@ const AllPosts = () => {
         }
     };
 
-    const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, postId: string) => {
+    const fetchLikesCount = async (posts: Post[]) => {
+        try {
+            const likesCountResponses = await Promise.all(
+                posts.map((post: Post) =>
+                    axios.get(
+                        `http://localhost:8080/like/count/${post.postId}`,
+                        getAuthHeaders()
+                    )
+                )
+            );
+
+            const updatedLikes: Record<string, number> = {};
+            likesCountResponses.forEach((res, index) => {
+                updatedLikes[posts[index].postId] = res.data || 0;
+            });
+            setLikes(updatedLikes);
+        } catch (error) {
+            console.error("Erreur lors de la récupération du nombre de likes", error);
+        }
+    };
+
+    const updateLikeCount = async (postId: string) => {
+        try {
+            const response = await axios.get(
+                `http://localhost:8080/like/count/${postId}`,
+                getAuthHeaders()
+            );
+            setLikes((prevLikes) => ({
+                ...prevLikes,
+                [postId]: response.data || 0,
+            }));
+        } catch (error) {
+            console.error(
+                `Erreur lors de la récupération du nombre de likes pour le post ${postId}`,
+                error
+            );
+        }
+    };
+
+    useEffect(() => {
+        processInput(inputValue);
+    }, [inputValue]);
+
+    const focusInput = () => {
+        inputRef.current?.focus();
+    };
+
+    const handleKeyPress = (e: KeyboardEvent<HTMLInputElement>): void => {
+        if (e.key === 'Enter') {
+            handleSearch();
+        }
+    };
+
+
+    const handleLike = async (postId: string, e: React.MouseEvent) => {
+        e.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
+        if (!userId) {
+            console.error("Utilisateur non connecté");
+            return;
+        }
+
+        const token = getAuthToken();
+        if (!token) return;
+
+        try {
+            await axios.post(
+                "http://localhost:8080/like",
+                {
+                    postId: postId,
+                    userId: userId,
+                },
+                getAuthHeaders()
+            );
+
+            notifications.show("Post liké avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
+            await updateLikeCount(postId);
+        } catch (error: any) {
+            if (error.response && error.response.status === 409) {
+                notifications.show("Ce post est déjà liké", {
+                    severity: "warning",
+                    autoHideDuration: 3000,
+                });
+            } else {
+                console.error("Erreur lors du like", error);
+            }
+        }
+    };
+
+    const handleDislike = async (postId: string, e: React.MouseEvent) => {
+        e.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
+        if (!userId) {
+            console.error("Utilisateur non connecté");
+            return;
+        }
+
+        const token = getAuthToken();
+        if (!token) return;
+
+        try {
+            await axios.delete(
+                `http://localhost:8080/like/post/${postId}/user/${userId}`,
+                getAuthHeaders()
+            );
+
+            notifications.show("Post disliké avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
+            await updateLikeCount(postId);
+        } catch (error) {
+            notifications.show("Ce post n'a pas été liké ou a déjà été disliké", {
+                severity: "warning",
+                autoHideDuration: 3000,
+            });
+            return;
+        }
+    };
+
+    const handleOpenDialog = (postId: string | null) => {
+        setPostToDelete(postId);
+        setIsDialogOpen(true);
+    };
+
+    const handleCloseDialog = () => {
+        setIsDialogOpen(false);
+        setPostToDelete(null);
+    };
+
+    const handleDeletePost = async () => {
+        if (!postToDelete) return;
+
+        try {
+            await axios.delete(`http://localhost:8080/post/${postToDelete}`, getAuthHeaders());
+
+            notifications.show("Post supprimé avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
+            // Re-fetch posts to update UI
+            await fetchData();
+
+            // Check if posts array is empty
+            if (posts.length === 0) {
+                setPosts([]);
+            }
+
+            handleMenuClose();
+        } catch (error) {
+            console.error("Erreur lors de la suppression du post", error);
+        }
+    };
+
+    const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, post: Post) => {
+        event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
-        setSelectedPost(postId);
+        setSelectedPost(post);
     };
 
     const handleMenuClose = () => {
         setAnchorEl(null);
-        setSelectedPost(null);
+        setSelectedPostMenu(null);
     };
 
     const handleEditPost = () => {
         if (selectedPost) {
             navigate(`/update-post/${selectedPost}`);
         }
+    };
+
+    const handleCardClick = (event: React.MouseEvent, post: Post) => {
+        const target = event.target as HTMLElement;
+
+        // Si on clique sur un bouton ou une icône, on ne fait rien
+        if (
+            target.closest('button') || // IconButton, MenuButton, etc.
+            target.closest('.no-propagation') // Classe optionnelle à ajouter sur des éléments à ignorer
+        ) {
+            return;
+        }
+
+        handlePostClick(post);
+    };
+
+
+    const refreshComments = (postId: string) => {
+        // Refresh the post's comments by re-fetching the posts
+        fetchData();
+    };
+
+    // Nouvelle fonction pour gérer le clic sur un post
+    const handlePostClick = (post: Post) => {
+        setSelectedPost(post);
+    };
+
+    // Nouvelle fonction pour fermer le post sélectionné
+    const handleClosePost = () => {
+        setSelectedPost(null);
     };
 
     if (isLoading) {
@@ -125,24 +474,93 @@ const AllPosts = () => {
         );
     }
 
+    if (selectedPost) {
+        return (
+            <div style={{ maxWidth: "600px", margin: "20px auto" }}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={handleClosePost}
+                    style={{ marginBottom: "20px" }}
+                >
+                    Retour aux posts
+                </Button>
+                <OnePost
+                    post={selectedPost}
+                    authorName={authors[selectedPost.author.userId]}
+                    likes={likes[selectedPost.postId] || 0}
+                />
+            </div>
+        );
+    }
+
     return (
         <div style={{ maxWidth: "600px", margin: "20px auto" }}>
+            <StyledPaper elevation={1} onClick={focusInput}>
+                {hashtags.map((tag, index) => (
+                    <Chip
+                        key={index}
+                        label={tag}
+                        color="primary"
+                        size="small"
+                        onDelete={() => removeHashtag(tag)}
+                    />
+                ))}
+
+                <Box sx={{ display: 'flex', flexGrow: 1, alignItems: 'center' }}>
+                    <InputBase
+                        inputRef={inputRef}
+                        value={inputValue}
+                        onChange={handleInputChange}
+                        onKeyPress={handleKeyPress}
+                        placeholder="Entrez votre recherche (utilisez # pour les hashtags)"
+                        fullWidth
+                        sx={{ flex: 1 }}
+                    />
+                    <IconButton
+                        size="small"
+                        edge="end"
+                        aria-label="rechercher"
+                        onClick={handleSearch}
+                        disabled={isLoading}
+                    >
+                        {isLoading ? <CircularProgress size={24} /> : <SearchIcon />}
+                    </IconButton>
+                </Box>
+            </StyledPaper>
+            <Divider />
             {posts.length === 0 ? (
                 <Typography variant="body1" align="center">
                     Aucun post à afficher
                 </Typography>
             ) : (
                 posts.map((post) => (
-                    <Card key={post.postId} sx={{ mb: 2, backgroundColor: "#333333" }}>
+                    <StyledCard
+                        key={post.postId}
+                        onClick={(e) => handleCardClick(e, post)}
+                        sx={{
+                            mb: 2,
+                            backgroundColor: hoveredPostId === post.postId ? "#444444" : "#333333",
+                        }}
+                        onMouseEnter={() => setHoveredPostId(post.postId)}
+                        onMouseLeave={() => setHoveredPostId(null)}
+                    >
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
                                 userId === post.author.userId && (
-                                    <IconButton onClick={(event) => handleMenuOpen(event, post.postId)}>
+                                    <IconButton
+                                        onClick={(event) => {
+                                            event.stopPropagation(); // Important ici aussi
+                                            handleMenuOpen(event, post);
+                                        }}
+                                    >
                                         <MoreVertIcon />
                                     </IconButton>
+
                                 )
                             }
+
                             title={authors[post.author.userId] || 'Auteur'}
                             subheader={new Date(post.publishedDate).toLocaleString()}
                         />
@@ -161,12 +579,66 @@ const AllPosts = () => {
                                 />
                             )}
                         </CardContent>
-                    </Card>
+                        <CardContent>
+                            <Box display="flex" alignItems="center">
+                                <IconButton onClick={(e) => handleLike(post.postId, e)} color="primary">
+                                    <ThumbUpIcon style={{ color: '#5579e6' }} />
+                                </IconButton>
+                                <IconButton onClick={(e) => handleDislike(post.postId, e)} color="secondary">
+                                    <ThumbDownIcon style={{ color: '#f54747' }} />
+                                </IconButton>
+                                <Typography variant="body2" color="textSecondary">
+                                    {likes[post.postId] || 0}
+                                </Typography>
+                            </Box>
+                        </CardContent>
+                        <CardContent>
+                            {userId && (
+                                <PostComments
+                                    postId={post.postId}
+                                    writerId={userId}
+                                    onCommentAdded={() => refreshComments(post.postId)}
+                                    showAllComments={false} // Limiter les commentaires sur la page d'accueil
+                                    commentLimit={2} // Afficher seulement 2 commentaires
+                                />
+                            )}
+                        </CardContent>
+                    </StyledCard>
                 ))
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
             </Menu>
+
+            <Dialog
+                open={isDialogOpen}
+                onClose={handleCloseDialog}
+                aria-labelledby="alert-dialog-title"
+                aria-describedby="alert-dialog-description"
+            >
+                <DialogTitle id="alert-dialog-title">{"Confirmer la suppression"}</DialogTitle>
+                <DialogContent>
+                    <DialogContentText id="alert-dialog-description">
+                        Êtes-vous sûr de vouloir supprimer ce post ?
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDialog} color="primary">
+                        Annuler
+                    </Button>
+                    <Button
+                        onClick={async () => {
+                            await handleDeletePost();
+                            handleCloseDialog();
+                        }}
+                        color="primary"
+                        autoFocus
+                    >
+                        Supprimer
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </div>
     );
 };

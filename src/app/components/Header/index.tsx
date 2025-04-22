@@ -8,9 +8,9 @@ import Menu from '@mui/material/Menu';
 import MenuIcon from '@mui/icons-material/Menu';
 import Container from '@mui/material/Container';
 import AdbIcon from '@mui/icons-material/Adb';
-import {Avatar, MenuItem, Tooltip, Button} from "@mui/material";
-import {useNavigate} from "react-router-dom";
-import {useNotifications} from "@toolpad/core/useNotifications";
+import { Avatar, MenuItem, Tooltip, Button } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import { useNotifications } from "@toolpad/core/useNotifications";
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
 export function Header() {
@@ -18,11 +18,18 @@ export function Header() {
     const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
     const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(null);
     const [isAuthenticated, setIsAuthenticated] = React.useState<boolean>(!!localStorage.getItem('authToken'));
+    const [user, setUser] = React.useState<{ avatar?: string } | null>(null);
     const notification = useNotifications();
+
+    React.useEffect(() => {
+        const storedUser = JSON.parse(localStorage.getItem('userData') || '{}');
+        setUser(storedUser);
+    }, []);
 
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
     };
+
     const handleCloseNavMenu = () => {
         setAnchorElNav(null);
     };
@@ -45,7 +52,6 @@ export function Header() {
 
     const settings = ['Profil', 'Se Déconnecter'];
 
-    // Fonction pour rediriger vers la page des demandes d'amis
     const handleFriendRequests = () => {
         navigate('/friend-requests');
     };
@@ -61,7 +67,7 @@ export function Header() {
                         href="/"
                         sx={{
                             mr: 2,
-                            display: {xs: 'none', md: 'flex'},
+                            display: { xs: 'none', md: 'flex' },
                             fontFamily: 'monospace',
                             fontWeight: 700,
                             letterSpacing: '.3rem',
@@ -72,7 +78,7 @@ export function Header() {
                         Checkpoint
                     </Typography>
 
-                    <Box sx={{flexGrow: 1, display: {xs: 'flex', md: 'none'}}}>
+                    <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
                         <IconButton
                             size="large"
                             aria-label="account of current user"
@@ -81,7 +87,7 @@ export function Header() {
                             onClick={handleOpenNavMenu}
                             color="inherit"
                         >
-                            <MenuIcon/>
+                            <MenuIcon />
                         </IconButton>
                         <Menu
                             id="menu-appbar"
@@ -97,13 +103,13 @@ export function Header() {
                             }}
                             open={Boolean(anchorElNav)}
                             onClose={handleCloseNavMenu}
-                            sx={{display: {xs: 'block', md: 'none'}}}
+                            sx={{ display: { xs: 'block', md: 'none' } }}
                         >
                             <p>menu</p>
                         </Menu>
                     </Box>
 
-                    <AdbIcon sx={{display: {xs: 'flex', md: 'none'}, mr: 1}}/>
+                    <AdbIcon sx={{ display: { xs: 'flex', md: 'none' }, mr: 1 }} />
                     <Typography
                         variant="h5"
                         noWrap
@@ -111,7 +117,7 @@ export function Header() {
                         href="#app-bar-with-responsive-menu"
                         sx={{
                             mr: 2,
-                            display: {xs: 'flex', md: 'none'},
+                            display: { xs: 'flex', md: 'none' },
                             flexGrow: 1,
                             fontFamily: 'monospace',
                             fontWeight: 700,
@@ -123,7 +129,7 @@ export function Header() {
                         Checkpoint
                     </Typography>
 
-                    <Box sx={{flexGrow: 1, display: {xs: 'none', md: 'flex'}}}>
+                    <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' } }}>
                         <p>menu</p>
                     </Box>
 
@@ -131,18 +137,18 @@ export function Header() {
                         <Button
                             onClick={handleFriendRequests}
                             color="inherit"
-                            startIcon={<PersonAddIcon/>}
-                            sx={{mr: 2}}
+                            startIcon={<PersonAddIcon />}
+                            sx={{ mr: 2 }}
                         >
                             Demandes d'ami
                         </Button>
                     )}
 
-                    <Box sx={{flexGrow: 0}}>
+                    <Box sx={{ flexGrow: 0 }}>
                         {isAuthenticated ? (
                             <Tooltip title={"Paramètres"}>
-                                <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{p: 0}}>
-                                    <Avatar alt="" src="~/public/images/avatar-default.jpg"/>
+                                <IconButton onClick={(event) => setAnchorElUser(event.currentTarget)} sx={{ p: 0 }}>
+                                    <Avatar alt="User Avatar" src={user?.avatar || '/images/avatar-default.jpg'} />
                                 </IconButton>
                             </Tooltip>
                         ) : (
@@ -151,7 +157,7 @@ export function Header() {
                             </Button>
                         )}
                         <Menu
-                            sx={{mt: '45px'}}
+                            sx={{ mt: '45px' }}
                             id="menu-appbar"
                             anchorEl={anchorElUser}
                             anchorOrigin={{
@@ -178,7 +184,7 @@ export function Header() {
                                             break;
                                     }
                                 }}>
-                                    <Typography sx={{textAlign: 'center'}}>{setting}</Typography>
+                                    <Typography sx={{ textAlign: 'center' }}>{setting}</Typography>
                                 </MenuItem>
                             ))}
                         </Menu>

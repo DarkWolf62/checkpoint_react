@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Avatar, Button } from "@mui/material";
+import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Avatar, Button, Tabs, Tab, Snackbar, Alert } from "@mui/material";
+import { useNotifications } from "@toolpad/core/useNotifications";
 
 const darkTheme = createTheme({
     palette: {
@@ -18,10 +19,71 @@ const darkTheme = createTheme({
 export const FriendRequests: React.FC = () => {
     const [search, setSearch] = useState('');
     const [users, setUsers] = useState([]);
+    const [tabIndex, setTabIndex] = useState(0);
+    const [userId, setUserId] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const notification = useNotifications();
 
     const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setSearch(event.target.value);
     };
+
+    const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+        setTabIndex(newValue);
+    };
+
+    const handleAddFriend = async (userId1: string) => {
+        try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                throw new Error('No auth token found');
+            }
+            console.log(`userId: ${userId}, userId1: ${userId1}`); // Debugging line
+            await axios.post(`http://localhost:8080/friends/add`, {
+                userId: userId,
+                userId1: userId1
+            }, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+
+            // Optionally update the state to reflect the new friend request
+        } catch (error) {
+            if (axios.isAxiosError(error) && error.response?.status === 400) {
+                setError('Erreur lors de la création de la demande d\'ami');
+                notification.show("Erreur lors de la création de la demande d'ami", {
+                    severity: "error",
+                    autoHideDuration: 3000,
+                });
+            } else {
+                console.error('Error adding friend:', error);
+            }
+        }
+    };
+
+    useEffect(() => {
+        const fetchUserId = async () => {
+            try {
+                const token = localStorage.getItem('authToken');
+                if (!token) {
+                    throw new Error('No auth token found');
+                }
+
+                const userResponse = await axios.get(`http://localhost:8080/user/me`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+
+                setUserId(userResponse.data.id);
+            } catch (error) {
+                console.error('Error fetching user ID:', error);
+            }
+        };
+
+        fetchUserId();
+    }, []);
 
     useEffect(() => {
         const handleSearch = async () => {
@@ -31,17 +93,15 @@ export const FriendRequests: React.FC = () => {
                     throw new Error('No auth token found');
                 }
 
-                const searchResponse = await axios.get(`http://localhost:8080/user/search`,
-                    {
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        },
-                        params: {
-                            pseudo: search,
-                        },
-                    }
-                );
-
+                const searchResponse = await axios.get(`http://localhost:8080/user/search`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    params: {
+                        pseudo: search,
+                    },
+                });
+                console.log('Search response:', searchResponse.data); // Debugging line
                 setUsers(searchResponse.data);
             } catch (error) {
                 console.error('Error searching users:', error);
@@ -97,25 +157,51 @@ export const FriendRequests: React.FC = () => {
                         mt: 4,
                     }}
                 >
-                    <TextField
-                        label="Rechercher un utilisateur"
-                        variant="outlined"
-                        fullWidth
-                        value={search}
-                        onChange={handleSearchChange}
-                        sx={{ mt: 2 }}
-                    />
-                    {users.map((user: any) => (
-                        <Box key={user.id} sx={{ display: 'flex', alignItems: 'center', mt: 2, justifyContent: 'space-between' }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                <Avatar alt={user.pseudo} src={user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar} sx={{ width: 50, height: 50, mr: 2 }} />
-                                <Typography variant="body1">{user.pseudo}</Typography>
-                            </Box>
-                            <Button variant="contained" color="primary">Ajouter</Button>
+                    <Tabs value={tabIndex} onChange={handleTabChange} centered>
+                        <Tab label="Rechercher" />
+                        <Tab label="Demandes en cours" />
+                        <Tab label="Amis" />
+                    </Tabs>
+                    {tabIndex === 0 && (
+                        <Box sx={{ mt: 2 }}>
+                            <TextField
+                                label="Rechercher un utilisateur"
+                                variant="outlined"
+                                fullWidth
+                                value={search}
+                                onChange={handleSearchChange}
+                                sx={{ mt: 2 }}
+                            />
+                            {users.map((user: any) => (
+                                <Box key={user.id} sx={{ display: 'flex', alignItems: 'center', mt: 2, justifyContent: 'space-between' }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                        <Avatar alt={user.pseudo} src={user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar} sx={{ width: 50, height: 50, mr: 2 }} />
+                                        <Typography variant="body1">{user.pseudo}</Typography>
+                                    </Box>
+                                    <Button variant="contained" color="primary" onClick={() => handleAddFriend(user.userId)}>Ajouter</Button>
+                                </Box>
+                            ))}
                         </Box>
-                    ))}
+                    )}
+                    {tabIndex === 1 && (
+                        <Box sx={{ mt: 2 }}>
+                            <Typography variant="body1">Demandes en cours</Typography>
+                            {/* Add content for "Demandes en cours" */}
+                        </Box>
+                    )}
+                    {tabIndex === 2 && (
+                        <Box sx={{ mt: 2 }}>
+                            <Typography variant="body1">Amis</Typography>
+                            {/* Add content for "Amis" */}
+                        </Box>
+                    )}
                 </Box>
             </Box>
+            <Snackbar open={!!error} autoHideDuration={6000} onClose={() => setError(null)}>
+                <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
+                    {error}
+                </Alert>
+            </Snackbar>
         </ThemeProvider>
     );
 };
