@@ -13,7 +13,14 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId, showAllComm
 
     const fetchComments = () => {
         setLoading(true);
-        fetch("http://localhost:8080/comment/allComment")
+        const token = localStorage.getItem("authToken"); // Récupération du token
+
+        fetch("http://localhost:8080/comment/allComment", {
+            headers: {
+                "Authorization": `Bearer ${token}`,
+                "Content-Type": "application/json"
+            }
+        })
             .then((res) => {
                 if (!res.ok) {
                     throw new Error(`Erreur HTTP : ${res.status}`);
@@ -23,9 +30,8 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId, showAllComm
             .then((data) => {
                 const postComments = data
                     .filter((c: Comment) => c.postId === postId)
-                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate); // Tri décroissant
+                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate);
 
-                // Appliquez la limite uniquement si showAllComments est false
                 setComments(showAllComments ? postComments : postComments.slice(0, commentLimit));
             })
             .catch((error) => {
