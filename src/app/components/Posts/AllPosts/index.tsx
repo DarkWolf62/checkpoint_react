@@ -12,6 +12,7 @@ import PostComments from "../PostComments";
 import MoreVertIcon from '@mui/icons-material/MoreVert';
 import CloseIcon from '@mui/icons-material/Close';
 import OnePost from "../OnePost";
+import {useNavigate} from "react-router-dom";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(1),
