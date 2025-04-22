@@ -133,16 +133,16 @@ export function Header() {
                         <p>menu</p>
                     </Box>
 
-                    {isAuthenticated && (
-                        <Button
-                            onClick={handleFriendRequests}
+                    {false && (
+                       <Button
+                           onClick={handleFriendRequests}
                             color="inherit"
                             startIcon={<PersonAddIcon />}
-                            sx={{ mr: 2 }}
-                        >
+                           sx={{ mr: 2 }}
+                         >
                             Demandes d'ami
                         </Button>
-                    )}
+                )}
 
                     <Box sx={{ flexGrow: 0 }}>
                         {isAuthenticated ? (
