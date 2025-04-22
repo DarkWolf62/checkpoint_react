@@ -40,6 +40,7 @@ const AllPosts = () => {
     const [authors, setAuthors] = useState<Record<string, string>>({});
     const [likes, setLikes] = useState<Record<string, number>>({});
     const [userId, setUserId] = useState<string | null>(null);
+    const [role, setRole] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [processingLikes, setProcessingLikes] = useState<Set<string>>(new Set());
 
@@ -109,6 +110,7 @@ const AllPosts = () => {
             // 1. Récupérer l'ID de l'utilisateur connecté
             const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
             const currentUserId = userResponse.data.id;
+            setRole(userResponse.data.role)
             setUserId(currentUserId);
 
 
@@ -194,6 +196,7 @@ const AllPosts = () => {
             );
             const currentUserId = userResponse.data.id;
             setUserId(currentUserId);
+            setRole(userResponse.data.role);
 
             const response = await axios.get(
                 "http://localhost:8080/post",
@@ -394,6 +397,10 @@ const AllPosts = () => {
 
             handleMenuClose();
         } catch (error) {
+            notifications.show('Erreur lors de la suppression du post', {
+                severity: "error",
+                autoHideDuration: 3000,
+              });
             console.error("Erreur lors de la suppression du post", error);
         }
     };
@@ -535,7 +542,7 @@ const AllPosts = () => {
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
-                                userId === post.author.userId && (
+                                (role === "ADMIN" || userId === post.author.userId) && (
                                     <IconButton onClick={(event) => handleMenuOpen(event, post.postId)}>
                                         <MoreVertIcon />
                                     </IconButton>
@@ -588,7 +595,9 @@ const AllPosts = () => {
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+                { role === "ADMIN" &&
                 <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                }
             </Menu>
 
             <Dialog
