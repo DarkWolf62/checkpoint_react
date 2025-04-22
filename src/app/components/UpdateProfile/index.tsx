@@ -65,6 +65,11 @@ export function UpdateProfile() {
 
         const randomImage = images[Math.floor(Math.random() * images.length)];
         setUserData((prevData) => ({ ...prevData, avatar: randomImage }));
+
+        notifications.show('Avatar modifié avec succès !', {
+            severity: 'success',
+            autoHideDuration: 3000,
+        });
     };
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
