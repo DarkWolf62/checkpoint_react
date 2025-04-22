@@ -6,7 +6,6 @@ import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import { SearchResult } from "../../../interfaces/SearchResult";
 import SearchIcon from '@mui/icons-material/Search';
-import { useNavigate } from 'react-router-dom';
 import { useNotifications } from "@toolpad/core/useNotifications";
 import AddComment from "../AddComment";
 import PostComments from "../PostComments";
@@ -401,7 +400,7 @@ const AllPosts = () => {
             notifications.show('Erreur lors de la suppression du post', {
                 severity: "error",
                 autoHideDuration: 3000,
-            });
+              });
             console.error("Erreur lors de la suppression du post", error);
         }
     };

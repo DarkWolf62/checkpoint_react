@@ -38,7 +38,6 @@ export const FriendRequests: React.FC = () => {
             if (!token) {
                 throw new Error('No auth token found');
             }
-            console.log(`userId: ${userId}, userId1: ${userId1}`); // Debugging line
             await axios.post(`http://localhost:8080/friends/add`, {
                 userId: userId,
                 userId1: userId1
