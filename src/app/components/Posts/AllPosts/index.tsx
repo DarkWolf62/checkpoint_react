@@ -43,7 +43,7 @@ const AllPosts = () => {
     const [role, setRole] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [processingLikes, setProcessingLikes] = useState<Set<string>>(new Set());
-
+    const navigate = useNavigate();
     const [inputValue, setInputValue] = useState<string>('');
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [searchText, setSearchText] = useState<string>('');
@@ -405,11 +405,11 @@ const AllPosts = () => {
         }
     };
 
-    const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, postId: string) => {
+    const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, post: Post) => {
         event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
-        setSelectedPostMenu(postId);
-        const postToEdit = posts.find((post) => post.postId === postId);
+        setSelectedPostMenu(post.postId);
+        const postToEdit = posts.find((post) => post.postId === post.postId);
         if (postToEdit) {
             setEditedContent(postToEdit.content);
         }
@@ -421,24 +421,8 @@ const AllPosts = () => {
     };
 
     const handleEditPost = async () => {
-        if (!editedContent) return;
-
-        try {
-            await axios.put(
-                `http://localhost:8080/post/${selectedPostMenu}`,
-                { content: editedContent },
-                getAuthHeaders()
-            );
-
-            notifications.show("Post modifié avec succès!", {
-                severity: "success",
-                autoHideDuration: 3000,
-            });
-            setEditedContent(""); // Reset edited content
-            fetchData(); // Re-fetch posts to update UI
-            handleMenuClose();
-        } catch (error) {
-            console.error("Erreur lors de la modification du post", error);
+        if (selectedPostMenu) {
+            navigate(`/update-post/${selectedPostMenu}`);
         }
     };
 
@@ -543,7 +527,7 @@ const AllPosts = () => {
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
                                 (role === "ADMIN" || userId === post.author.userId) && (
-                                    <IconButton onClick={(event) => handleMenuOpen(event, post.postId)}>
+                                    <IconButton onClick={(event) => handleMenuOpen(event, post)}>
                                         <MoreVertIcon />
                                     </IconButton>
                                 )
@@ -595,7 +579,7 @@ const AllPosts = () => {
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
                 { role === "ADMIN" &&
-                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                    <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
                 }
             </Menu>
 
