@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { Box, Typography, CircularProgress, Card, CardHeader, CardContent, Avatar } from "@mui/material";
+import OnePost from "../Posts/OnePost";
+import { Button } from "@mui/material";
+
 
 interface UserPostsProps {
     userId: string;
@@ -10,6 +13,7 @@ const UserPosts: React.FC<UserPostsProps> = ({ userId }) => {
     const [posts, setPosts] = useState([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [selectedPost, setSelectedPost] = useState<any | null>(null); // État pour le post sélectionné
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -59,6 +63,23 @@ const UserPosts: React.FC<UserPostsProps> = ({ userId }) => {
         );
     }
 
+    // Si un post est sélectionné, afficher le composant OnePost
+    if (selectedPost) {
+        return (
+            <Box display="flex" flexDirection="column" alignItems="center" mt={2}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={() => setSelectedPost(null)}
+                    sx={{ mb: 2 }}
+                >
+                    Revenir en arrière
+                </Button>
+                <OnePost authorName={'me'} likes={0} post={selectedPost} />
+            </Box>
+        );
+    }
+
     return (
         <Box display="flex" flexDirection="column" alignItems="center" mt={10}>
             {posts.length === 0 ? (
@@ -67,7 +88,11 @@ const UserPosts: React.FC<UserPostsProps> = ({ userId }) => {
                 </Typography>
             ) : (
                 posts.map((post: any) => (
-                    <Card key={post.postId} sx={{mb: 4, backgroundColor: "#333333", maxWidth: 600, width: "100%"}}>
+                    <Card
+                        key={post.postId}
+                        sx={{mb: 4, backgroundColor: "#333333", maxWidth: 600, width: "100%", cursor: "pointer"}}
+                        onClick={() => setSelectedPost(post)} // Mettre à jour l'état du post sélectionné
+                    >
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={post.author.pseudo || "Auteur"}/>}
                             title={post.author.pseudo || "Auteur"}
