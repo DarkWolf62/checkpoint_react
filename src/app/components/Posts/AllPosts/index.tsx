@@ -1,38 +1,18 @@
 import { useState, useEffect, useRef, ChangeEvent, KeyboardEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import axios from "axios";
-import {
-    Card,
-    CardHeader,
-    CardContent,
-    Typography,
-    Avatar,
-    IconButton,
-    Box,
-    CircularProgress,
-    MenuItem,
-    Button,
-    styled,
-    Paper,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    Divider,
-    InputBase,
-    Chip,
-} from "@mui/material";
+import { Card, CardHeader, CardContent, Typography, Avatar, IconButton, Box, CircularProgress, Paper, styled, InputBase, Chip, Divider, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Menu, MenuItem } from "@mui/material";
 import { Post } from "../../../interfaces/Post";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbDownIcon from '@mui/icons-material/ThumbDown';
 import { SearchResult } from "../../../interfaces/SearchResult";
 import SearchIcon from '@mui/icons-material/Search';
+import { useNavigate } from 'react-router-dom';
 import { useNotifications } from "@toolpad/core/useNotifications";
+import AddComment from "../AddComment";
 import PostComments from "../PostComments";
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import CloseIcon from '@mui/icons-material/Close';
 import OnePost from "../OnePost";
-import Menu from "@mui/material/Menu";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(1),
@@ -61,8 +41,10 @@ const AllPosts = () => {
     const [authors, setAuthors] = useState<Record<string, string>>({});
     const [likes, setLikes] = useState<Record<string, number>>({});
     const [userId, setUserId] = useState<string | null>(null);
+    const [role, setRole] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
-
+    const [processingLikes, setProcessingLikes] = useState<Set<string>>(new Set());
+    const navigate = useNavigate();
     const [inputValue, setInputValue] = useState<string>('');
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [searchText, setSearchText] = useState<string>('');
@@ -71,6 +53,7 @@ const AllPosts = () => {
 
     // Nouveaux états pour gérer le survol et l'affichage d'un post individuel
     const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
+    const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
     const processInput = (value: string): void => {
         const hashtagRegex = /#(\w+)/g;
@@ -128,6 +111,7 @@ const AllPosts = () => {
             // 1. Récupérer l'ID de l'utilisateur connecté
             const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
             const currentUserId = userResponse.data.id;
+            setRole(userResponse.data.role)
             setUserId(currentUserId);
 
 
@@ -168,12 +152,11 @@ const AllPosts = () => {
     };
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const [selectedPost, setSelectedPost] = useState<Post | null>(null);
     const [selectedPostMenu, setSelectedPostMenu] = useState<string | null>(null);
+    const [editedContent, setEditedContent] = useState<string>("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [postToDelete, setPostToDelete] = useState<string | null>(null);
     const notifications = useNotifications();
-    const navigate = useNavigate();
 
     useEffect(() => {
         fetchData();
@@ -190,11 +173,13 @@ const AllPosts = () => {
 
     const getAuthHeaders = () => {
         const token = getAuthToken();
-        return token ? {
-            headers: {
-                Authorization: `Bearer ${token}`,
+        return token
+            ? {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
             }
-        } : {};
+            : {};
     };
 
     const fetchData = async () => {
@@ -212,6 +197,7 @@ const AllPosts = () => {
             );
             const currentUserId = userResponse.data.id;
             setUserId(currentUserId);
+            setRole(userResponse.data.role);
 
             const response = await axios.get(
                 "http://localhost:8080/post",
@@ -412,6 +398,10 @@ const AllPosts = () => {
 
             handleMenuClose();
         } catch (error) {
+            notifications.show('Erreur lors de la suppression du post', {
+                severity: "error",
+                autoHideDuration: 3000,
+            });
             console.error("Erreur lors de la suppression du post", error);
         }
     };
@@ -419,7 +409,11 @@ const AllPosts = () => {
     const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, post: Post) => {
         event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
-        setSelectedPost(post);
+        setSelectedPostMenu(post.postId);
+        const postToEdit = posts.find((post) => post.postId === post.postId);
+        if (postToEdit) {
+            setEditedContent(postToEdit.content);
+        }
     };
 
     const handleMenuClose = () => {
@@ -427,26 +421,11 @@ const AllPosts = () => {
         setSelectedPostMenu(null);
     };
 
-    const handleEditPost = () => {
-        if (selectedPost) {
-            navigate(`/update-post/${selectedPost}`);
+    const handleEditPost = async () => {
+        if (selectedPostMenu) {
+            navigate(`/update-post/${selectedPostMenu}`);
         }
     };
-
-    const handleCardClick = (event: React.MouseEvent, post: Post) => {
-        const target = event.target as HTMLElement;
-
-        // Si on clique sur un bouton ou une icône, on ne fait rien
-        if (
-            target.closest('button') || // IconButton, MenuButton, etc.
-            target.closest('.no-propagation') // Classe optionnelle à ajouter sur des éléments à ignorer
-        ) {
-            return;
-        }
-
-        handlePostClick(post);
-    };
-
 
     const refreshComments = (postId: string) => {
         // Refresh the post's comments by re-fetching the posts
@@ -537,7 +516,7 @@ const AllPosts = () => {
                 posts.map((post) => (
                     <StyledCard
                         key={post.postId}
-                        onClick={(e) => handleCardClick(e, post)}
+                        onClick={() => handlePostClick(post)}
                         sx={{
                             mb: 2,
                             backgroundColor: hoveredPostId === post.postId ? "#444444" : "#333333",
@@ -548,19 +527,12 @@ const AllPosts = () => {
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
-                                userId === post.author.userId && (
-                                    <IconButton
-                                        onClick={(event) => {
-                                            event.stopPropagation(); // Important ici aussi
-                                            handleMenuOpen(event, post);
-                                        }}
-                                    >
+                                (role === "ADMIN" || userId === post.author.userId) && (
+                                    <IconButton onClick={(event) => handleMenuOpen(event, post)}>
                                         <MoreVertIcon />
                                     </IconButton>
-
                                 )
                             }
-
                             title={authors[post.author.userId] || 'Auteur'}
                             subheader={new Date(post.publishedDate).toLocaleString()}
                         />
@@ -608,7 +580,9 @@ const AllPosts = () => {
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
-                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                { role === "ADMIN" &&
+                    <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                }
             </Menu>
 
             <Dialog
