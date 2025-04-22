@@ -10,6 +10,8 @@ import { useNotifications } from "@toolpad/core/useNotifications";
 import AddComment from "../AddComment";
 import PostComments from "../PostComments";
 import MoreVertIcon from '@mui/icons-material/MoreVert';
+import CloseIcon from '@mui/icons-material/Close';
+import OnePost from "../OnePost";
 
 const StyledPaper = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(1),
@@ -19,7 +21,17 @@ const StyledPaper = styled(Paper)(({ theme }) => ({
     gap: theme.spacing(1),
     border: `1px solid ${theme.palette.divider}`,
     '&:focus-within': {
-      borderColor: theme.palette.primary.main,
+        borderColor: theme.palette.primary.main,
+    }
+}));
+
+const StyledCard = styled(Card)(({ theme }) => ({
+    marginBottom: theme.spacing(2),
+    backgroundColor: "#333333",
+    transition: "background-color 0.3s ease",
+    cursor: "pointer",
+    "&:hover": {
+        backgroundColor: "#444444", // Couleur légèrement plus claire au survol
     }
 }));
 
@@ -30,13 +42,17 @@ const AllPosts = () => {
     const [userId, setUserId] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState<boolean>(true);
     const [processingLikes, setProcessingLikes] = useState<Set<string>>(new Set());
-    
+
     const [inputValue, setInputValue] = useState<string>('');
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [searchText, setSearchText] = useState<string>('');
     const [result, setResult] = useState<SearchResult>({ hashtags: '', content: '' });
     const inputRef = useRef<HTMLInputElement>(null);
-    
+
+    // Nouveaux états pour gérer le survol et l'affichage d'un post individuel
+    const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
+    const [selectedPost, setSelectedPost] = useState<Post | null>(null);
+
     const processInput = (value: string): void => {
         const hashtagRegex = /#(\w+)/g;
         const matches = Array.from(value.matchAll(hashtagRegex));
@@ -59,7 +75,7 @@ const AllPosts = () => {
         setInputValue(newValue);
         processInput(newValue);
     };
-    
+
     const removeHashtag = (tag: string): void => {
         const newValue = inputValue.replace(tag, '').replace(/\s+/g, ' ').trim();
         setInputValue(newValue);
@@ -71,13 +87,13 @@ const AllPosts = () => {
         setIsLoading(true);
         try {
             const token = localStorage.getItem("authToken");
-            
+
             // Prepare a single hashtag string by extracting hashtag text and joining with spaces
             // Remove the # character from each hashtag
-            const hashtagString = hashtags.length > 0 
+            const hashtagString = hashtags.length > 0
                 ? hashtags.map(tag => tag.replace('#', '')).join(' ')
                 : "";
-            
+
             // Create search payload with content and hashtag as string
             const response = await axios.get("http://localhost:8080/post/search", {
                 headers: {
@@ -88,7 +104,7 @@ const AllPosts = () => {
                     hashtag: hashtagString
                 }
             });
-            
+
 
             // 1. Récupérer l'ID de l'utilisateur connecté
             const userResponse = await axios.get("http://localhost:8080/user/me", getAuthHeaders());
@@ -99,7 +115,7 @@ const AllPosts = () => {
             const sortedPosts = response.data.sort(
                 (a: Post, b: Post) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
             );
-            
+
             setPosts(sortedPosts);
             const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
                 if (!acc.includes(post.author.userId)) {
@@ -131,9 +147,9 @@ const AllPosts = () => {
             setIsLoading(false);
         }
     };
-    
+
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-    const [selectedPost, setSelectedPost] = useState<string | null>(null);
+    const [selectedPostMenu, setSelectedPostMenu] = useState<string | null>(null);
     const [editedContent, setEditedContent] = useState<string>("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [postToDelete, setPostToDelete] = useState<string | null>(null);
@@ -276,9 +292,10 @@ const AllPosts = () => {
             handleSearch();
         }
     };
-    
 
-    const handleLike = async (postId: string) => {
+
+    const handleLike = async (postId: string, e: React.MouseEvent) => {
+        e.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         if (!userId) {
             console.error("Utilisateur non connecté");
             return;
@@ -315,7 +332,8 @@ const AllPosts = () => {
         }
     };
 
-    const handleDislike = async (postId: string) => {
+    const handleDislike = async (postId: string, e: React.MouseEvent) => {
+        e.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         if (!userId) {
             console.error("Utilisateur non connecté");
             return;
@@ -381,8 +399,9 @@ const AllPosts = () => {
     };
 
     const handleMenuOpen = (event: React.MouseEvent<HTMLElement>, postId: string) => {
+        event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
-        setSelectedPost(postId);
+        setSelectedPostMenu(postId);
         const postToEdit = posts.find((post) => post.postId === postId);
         if (postToEdit) {
             setEditedContent(postToEdit.content);
@@ -391,7 +410,7 @@ const AllPosts = () => {
 
     const handleMenuClose = () => {
         setAnchorEl(null);
-        setSelectedPost(null);
+        setSelectedPostMenu(null);
     };
 
     const handleEditPost = async () => {
@@ -399,7 +418,7 @@ const AllPosts = () => {
 
         try {
             await axios.put(
-                `http://localhost:8080/post/${selectedPost}`,
+                `http://localhost:8080/post/${selectedPostMenu}`,
                 { content: editedContent },
                 getAuthHeaders()
             );
@@ -421,6 +440,16 @@ const AllPosts = () => {
         fetchData();
     };
 
+    // Nouvelle fonction pour gérer le clic sur un post
+    const handlePostClick = (post: Post) => {
+        setSelectedPost(post);
+    };
+
+    // Nouvelle fonction pour fermer le post sélectionné
+    const handleClosePost = () => {
+        setSelectedPost(null);
+    };
+
     if (isLoading) {
         return (
             <Box display="flex" justifyContent="center" alignItems="center" height="200px">
@@ -432,7 +461,25 @@ const AllPosts = () => {
         );
     }
 
-
+    if (selectedPost) {
+        return (
+            <div style={{ maxWidth: "600px", margin: "20px auto" }}>
+                <Button
+                    variant="contained"
+                    color="primary"
+                    onClick={handleClosePost}
+                    style={{ marginBottom: "20px" }}
+                >
+                    Retour aux posts
+                </Button>
+                <OnePost
+                    post={selectedPost}
+                    authorName={authors[selectedPost.author.userId]}
+                    likes={likes[selectedPost.postId] || 0}
+                />
+            </div>
+        );
+    }
 
     return (
         <div style={{ maxWidth: "600px", margin: "20px auto" }}>
@@ -446,7 +493,7 @@ const AllPosts = () => {
                         onDelete={() => removeHashtag(tag)}
                     />
                 ))}
-                
+
                 <Box sx={{ display: 'flex', flexGrow: 1, alignItems: 'center' }}>
                     <InputBase
                         inputRef={inputRef}
@@ -457,10 +504,10 @@ const AllPosts = () => {
                         fullWidth
                         sx={{ flex: 1 }}
                     />
-                    <IconButton 
-                        size="small" 
-                        edge="end" 
-                        aria-label="rechercher" 
+                    <IconButton
+                        size="small"
+                        edge="end"
+                        aria-label="rechercher"
                         onClick={handleSearch}
                         disabled={isLoading}
                     >
@@ -468,14 +515,23 @@ const AllPosts = () => {
                     </IconButton>
                 </Box>
             </StyledPaper>
-            <Divider/>
+            <Divider />
             {posts.length === 0 ? (
                 <Typography variant="body1" align="center">
                     Aucun post à afficher
                 </Typography>
             ) : (
                 posts.map((post) => (
-                    <Card key={post.postId} sx={{ mb: 2, backgroundColor: "#333333" }}>
+                    <StyledCard
+                        key={post.postId}
+                        onClick={() => handlePostClick(post)}
+                        sx={{
+                            mb: 2,
+                            backgroundColor: hoveredPostId === post.postId ? "#444444" : "#333333",
+                        }}
+                        onMouseEnter={() => setHoveredPostId(post.postId)}
+                        onMouseLeave={() => setHoveredPostId(null)}
+                    >
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
@@ -505,10 +561,10 @@ const AllPosts = () => {
                         </CardContent>
                         <CardContent>
                             <Box display="flex" alignItems="center">
-                                <IconButton onClick={() => handleLike(post.postId)} color="primary">
+                                <IconButton onClick={(e) => handleLike(post.postId, e)} color="primary">
                                     <ThumbUpIcon style={{ color: '#5579e6' }} />
                                 </IconButton>
-                                <IconButton onClick={() => handleDislike(post.postId)} color="secondary">
+                                <IconButton onClick={(e) => handleDislike(post.postId, e)} color="secondary">
                                     <ThumbDownIcon style={{ color: '#f54747' }} />
                                 </IconButton>
                                 <Typography variant="body2" color="textSecondary">
@@ -518,18 +574,21 @@ const AllPosts = () => {
                         </CardContent>
                         <CardContent>
                             {userId && (
-                                <AddComment postId={post.postId} writerId={userId} onCommentAdded={() => refreshComments(post.postId)} />
-                            )}
-                            {userId && (
-                                <PostComments postId={post.postId} writerId={userId} onCommentAdded={() => refreshComments(post.postId)} />
+                                <PostComments
+                                    postId={post.postId}
+                                    writerId={userId}
+                                    onCommentAdded={() => refreshComments(post.postId)}
+                                    showAllComments={false} // Limiter les commentaires sur la page d'accueil
+                                    commentLimit={2} // Afficher seulement 2 commentaires
+                                />
                             )}
                         </CardContent>
-                    </Card>
+                    </StyledCard>
                 ))
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
                 <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
-                <MenuItem onClick={() => handleOpenDialog(selectedPost)}>Supprimer le post</MenuItem>
+                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
             </Menu>
 
             <Dialog
@@ -560,7 +619,6 @@ const AllPosts = () => {
                     </Button>
                 </DialogActions>
             </Dialog>
-
         </div>
     );
 };

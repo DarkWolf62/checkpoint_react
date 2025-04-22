@@ -3,7 +3,7 @@ import { Typography, Box, CircularProgress } from "@mui/material";
 import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
 import { Comment } from "../../../interfaces/Comment";
 
-const PostComments: React.FC<AddCommentProps> = ({ postId, writerId }) => {
+const PostComments: React.FC<AddCommentProps> = ({ postId, writerId, showAllComments = false, commentLimit = 2 }) => {
     const [comments, setComments] = useState<Comment[]>([]);
     const [loading, setLoading] = useState(true);
 
@@ -23,11 +23,10 @@ const PostComments: React.FC<AddCommentProps> = ({ postId, writerId }) => {
             .then((data) => {
                 const postComments = data
                     .filter((c: Comment) => c.postId === postId)
-                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate) // Tri décroissant
-                    .slice(0, 2); // Limite à 2 commentaires
+                    .sort((a: Comment, b: Comment) => b.publishedDate - a.publishedDate); // Tri décroissant
 
-                console.log("Dates des commentaires triés :", postComments.map((c: { publishedDate: any; }) => c.publishedDate));
-                setComments(postComments);
+                // Appliquez la limite uniquement si showAllComments est false
+                setComments(showAllComments ? postComments : postComments.slice(0, commentLimit));
             })
             .catch((error) => {
                 console.error("Erreur lors de la récupération des commentaires :", error);
