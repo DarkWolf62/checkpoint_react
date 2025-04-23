@@ -42,20 +42,25 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName }) => {
     const fetchPostData = async () => {
         setLoadingComments(true);
         try {
-            // Récupérer les commentaires liés au post
+            // Récupérer tous les commentaires
             const commentsResponse = await axios.get(
                 `http://localhost:8080/comment/allComment?postId=${post.postId}`,
                 getAuthHeaders()
             );
             const data: Comment[] = commentsResponse.data;
 
+            // Filtrer les commentaires liés au post sélectionné
+            const filtered = data.filter(comment => comment.postId === post.postId);
+
+            // Ajouter les pseudos des auteurs
             const commentsWithUsernames = await Promise.all(
-                data.map(async (comment) => ({
+                filtered.map(async (comment) => ({
                     ...comment,
                     username: await fetchUsername(comment.writerId),
                 }))
             );
 
+            // Trier par date (les plus récents en haut)
             setComments(
                 commentsWithUsernames.sort(
                     (a, b) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
