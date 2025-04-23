@@ -8,105 +8,146 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import AddComment from "../AddComment";
 import { OnePostProps } from "../../../interfaces/OnePostProps";
 import { Comment } from "../../../interfaces/Comment";
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import { useNotifications } from "@toolpad/core/useNotifications";
 
 interface CommentWithUsername extends Comment {
     username: string;
 }
 
-const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
-    const [likeCount, setLikeCount] = useState<number>(likes);
-    const [isLiking, setIsLiking] = useState<boolean>(false);
+const OnePost: React.FC<OnePostProps> = ({ post, authorName }) => {
     const [comments, setComments] = useState<CommentWithUsername[]>([]);
     const [loadingComments, setLoadingComments] = useState<boolean>(true);
+    const [likeCount, setLikeCount] = useState<number>(0);
+    const [userId, setUserId] = useState<string | null>(null);
     const token = localStorage.getItem("authToken");
     const navigate = useNavigate();
+    const notifications = useNotifications();
 
     useEffect(() => {
-        fetchComments();
+        fetchPostData();
     }, [post.postId]);
 
-    const fetchUsername = async (userId: string): Promise<string> => {
-        try {
-            const res = await fetch(`http://localhost:8080/user/${userId}`, {
+    const getAuthHeaders = () => {
+        return token
+            ? {
                 headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                }
-            });
-            if (!res.ok) throw new Error();
-            const user = await res.json();
-            return user.username;
-        } catch (err) {
-            console.error(`Erreur lors de la récupération du username pour l'ID ${userId}`, err);
-            return "Utilisateur inconnu";
-        }
+                    Authorization: `Bearer ${token}`,
+                },
+            }
+            : {};
     };
 
-    const fetchComments = async () => {
+    const fetchPostData = async () => {
         setLoadingComments(true);
         try {
-            const res = await fetch(`http://localhost:8080/comment/allComment?postId=${post.postId}`, {
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Content-Type": "application/json"
-                }
-            });
-            if (!res.ok) throw new Error(`Erreur HTTP : ${res.status}`);
-            const data: Comment[] = await res.json();
-
-            const filteredSortedComments = data
-                .filter((comment) => comment.postId === post.postId)
-                .sort((a, b) => b.publishedDate - a.publishedDate);
+            // Récupérer les commentaires liés au post
+            const commentsResponse = await axios.get(
+                `http://localhost:8080/comment/allComment?postId=${post.postId}`,
+                getAuthHeaders()
+            );
+            const data: Comment[] = commentsResponse.data;
 
             const commentsWithUsernames = await Promise.all(
-                filteredSortedComments.map(async (comment) => ({
+                data.map(async (comment) => ({
                     ...comment,
                     username: await fetchUsername(comment.writerId),
                 }))
             );
 
-            setComments(commentsWithUsernames);
+            setComments(
+                commentsWithUsernames.sort(
+                    (a, b) => new Date(b.publishedDate).getTime() - new Date(a.publishedDate).getTime()
+                )
+            );
+
+            // Récupérer le nombre de likes
+            const likesResponse = await axios.get(
+                `http://localhost:8080/like/count/${post.postId}`,
+                getAuthHeaders()
+            );
+            setLikeCount(likesResponse.data || 0);
+
+            // Récupérer l'utilisateur connecté
+            const userResponse = await axios.get(
+                "http://localhost:8080/user/me",
+                getAuthHeaders()
+            );
+            setUserId(userResponse.data.id);
         } catch (err) {
-            console.error("Erreur lors de la récupération des commentaires :", err);
+            console.error("Erreur lors de la récupération des données du post :", err);
         } finally {
             setLoadingComments(false);
         }
     };
 
-    const handleLike = async () => {
-        setIsLiking(true);
+    const fetchUsername = async (userId: string): Promise<string> => {
         try {
-            await fetch(`http://localhost:8080/like`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${token}`
-                },
-                body: JSON.stringify({ postId: post.postId, userId: post.author.userId }),
-            });
-            setLikeCount((prev) => prev + 1);
+            const res = await axios.get(`http://localhost:8080/user/${userId}`, getAuthHeaders());
+            return res.data.pseudo;
         } catch (err) {
-            console.error("Erreur lors du like :", err);
-        } finally {
-            setIsLiking(false);
+            console.error(`Erreur lors de la récupération du pseudo pour l'ID ${userId}`, err);
+            return "Utilisateur inconnu";
         }
     };
 
-    const handleDislike = async () => {
-        setIsLiking(true);
+    const handleLike = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!userId) {
+            console.error("Utilisateur non connecté");
+            return;
+        }
+
         try {
-            await fetch(`http://localhost:8080/like/post/${post.postId}/user/${post.author.userId}`, {
-                method: "DELETE",
-                headers: {
-                    "Authorization": `Bearer ${token}`
-                }
+            await axios.post(
+                "http://localhost:8080/like",
+                { postId: post.postId, userId },
+                getAuthHeaders()
+            );
+
+            notifications.show("Post liké avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
             });
+
+            setLikeCount((prev) => prev + 1);
+        } catch (error: any) {
+            if (error.response && error.response.status === 409) {
+                notifications.show("Ce post est déjà liké", {
+                    severity: "warning",
+                    autoHideDuration: 3000,
+                });
+            } else {
+                console.error("Erreur lors du like", error);
+            }
+        }
+    };
+
+    const handleDislike = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (!userId) {
+            console.error("Utilisateur non connecté");
+            return;
+        }
+
+        try {
+            await axios.delete(
+                `http://localhost:8080/like/post/${post.postId}/user/${userId}`,
+                getAuthHeaders()
+            );
+
+            notifications.show("Post disliké avec succès!", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
             setLikeCount((prev) => Math.max(prev - 1, 0));
-        } catch (err) {
-            console.error("Erreur lors du dislike :", err);
-        } finally {
-            setIsLiking(false);
+        } catch (error) {
+            notifications.show("Ce post n'a pas été liké ou a déjà été disliké", {
+                severity: "warning",
+                autoHideDuration: 3000,
+            });
         }
     };
 
@@ -115,7 +156,7 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
     };
 
     const refreshComments = () => {
-        fetchComments();
+        fetchPostData();
     };
 
     if (!post) {
@@ -133,8 +174,8 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
                     <Avatar
                         src={post.author.avatar}
                         alt={authorName}
-                        onClick={handleAvatarClick} // Ajout de l'événement onClick
-                        style={{ cursor: "pointer" }} // Ajout d'un curseur pour indiquer que c'est cliquable
+                        onClick={handleAvatarClick}
+                        style={{ cursor: "pointer" }}
                     />
                 }
                 title={authorName}
@@ -157,10 +198,10 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
             </CardContent>
             <CardContent>
                 <Box display="flex" alignItems="center" gap={1}>
-                    <IconButton onClick={handleLike} disabled={isLiking} color="primary">
+                    <IconButton onClick={handleLike} color="primary">
                         <ThumbUpIcon style={{ color: "#5579e6" }} />
                     </IconButton>
-                    <IconButton onClick={handleDislike} disabled={isLiking} color="secondary">
+                    <IconButton onClick={handleDislike} color="secondary">
                         <ThumbDownIcon style={{ color: "#f54747" }} />
                     </IconButton>
                     <Typography variant="body2" color="textSecondary">
@@ -169,7 +210,7 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
                 </Box>
             </CardContent>
             <CardContent>
-                <AddComment postId={post.postId} writerId={post.author.userId} onCommentAdded={refreshComments} />
+                <AddComment postId={post.postId} writerId={userId!} onCommentAdded={refreshComments} />
                 <Box>
                     {loadingComments ? (
                         <CircularProgress size={24} />
