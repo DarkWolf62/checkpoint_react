@@ -4,6 +4,7 @@ import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Av
 import { useNotifications } from "@toolpad/core/useNotifications";
 import FriendRequestsList from "../FriendRequestsList";
 import FriendList from "../FriendList";
+import {Recommandations} from "../Recommandations";
 
 const darkTheme = createTheme({
     palette: {
@@ -213,6 +214,7 @@ export const FriendRequests: React.FC = () => {
                         </Box>
                     )}
                 </Box>
+                <Recommandations/>
             </Box>
             <Snackbar open={!!error} autoHideDuration={6000} onClose={() => setError(null)}>
                 <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Container, Typography, Box, Avatar, CircularProgress, Button } from '@mui/material';
+import { Container, Typography, Box, Avatar, CircularProgress, Button, Snackbar, Alert } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import PostSProfile from '../PostSProfile';
 
@@ -9,6 +9,8 @@ const UserProfile: React.FC = () => {
     const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [success, setSuccess] = useState<string | null>(null);
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -44,6 +46,31 @@ const UserProfile: React.FC = () => {
         fetchUserData();
     }, [id]);
 
+    const handleBanUser = async () => {
+        try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                throw new Error('No auth token found');
+            }
+
+            await axios.post(
+                `http://localhost:8080/ban`,
+                { userSourceId: currentUserId,
+                    userBanId:id
+                },
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                }
+            );
+            setSuccess('Utilisateur banni avec succès.');
+        } catch (error) {
+            console.error('Error banning user:', error);
+            setError('Erreur lors du bannissement de l\'utilisateur.');
+        }
+    };
+
     const avatarSrc = user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar;
 
     if (loading) {
@@ -71,11 +98,29 @@ const UserProfile: React.FC = () => {
                             Modifier mon profil
                         </Button>
                     )}
+                    {/* Bouton pour bannir l'utilisateur */}
+                    {currentUserId !== id && (
+                        <Button variant="contained" color="error" sx={{ mt: 3 }} onClick={handleBanUser}>
+                            Bloquer
+                        </Button>
+                    )}
                 </Box>
             </Container>
 
             {/* Utilisation de PostSProfile pour afficher les posts */}
             <PostSProfile userId={id!} />
+
+            {/* Snackbar pour les messages de succès ou d'erreur */}
+            <Snackbar open={!!error} autoHideDuration={6000} onClose={() => setError(null)}>
+                <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
+                    {error}
+                </Alert>
+            </Snackbar>
+            <Snackbar open={!!success} autoHideDuration={6000} onClose={() => setSuccess(null)}>
+                <Alert onClose={() => setSuccess(null)} severity="success" sx={{ width: '100%' }}>
+                    {success}
+                </Alert>
+            </Snackbar>
         </>
     );
 };
