@@ -8,6 +8,7 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import AddComment from "../AddComment";
 import { OnePostProps } from "../../../interfaces/OnePostProps";
 import { Comment } from "../../../interfaces/Comment";
+import {useNavigate} from "react-router-dom";
 
 interface CommentWithUsername extends Comment {
     username: string;
@@ -19,6 +20,7 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
     const [comments, setComments] = useState<CommentWithUsername[]>([]);
     const [loadingComments, setLoadingComments] = useState<boolean>(true);
     const token = localStorage.getItem("authToken");
+    const navigate = useNavigate();
 
     useEffect(() => {
         fetchComments();
@@ -108,6 +110,10 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
         }
     };
 
+    const handleAvatarClick = () => {
+        navigate(`/user/${post.author.userId}`);
+    };
+
     const refreshComments = () => {
         fetchComments();
     };
@@ -123,7 +129,14 @@ const OnePost: React.FC<OnePostProps> = ({ post, authorName, likes }) => {
     return (
         <Card sx={{ maxWidth: "600px", margin: "20px auto", backgroundColor: "#333333" }}>
             <CardHeader
-                avatar={<Avatar src={post.author.avatar} alt={authorName} />}
+                avatar={
+                    <Avatar
+                        src={post.author.avatar}
+                        alt={authorName}
+                        onClick={handleAvatarClick} // Ajout de l'événement onClick
+                        style={{ cursor: "pointer" }} // Ajout d'un curseur pour indiquer que c'est cliquable
+                    />
+                }
                 title={authorName}
                 subheader={new Date(post.publishedDate).toLocaleString()}
             />
