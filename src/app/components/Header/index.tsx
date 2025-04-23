@@ -133,7 +133,7 @@ export function Header() {
                         <p>menu</p>
                     </Box>
 
-                    {false && (
+                    {isAuthenticated && (
                        <Button
                            onClick={handleFriendRequests}
                             color="inherit"
