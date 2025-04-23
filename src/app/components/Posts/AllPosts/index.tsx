@@ -527,7 +527,7 @@ const AllPosts = () => {
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
-                                (role === "ADMIN" || userId === post.author.userId) && (
+                                role === "ADMIN" && (
                                     <IconButton onClick={(event) => handleMenuOpen(event, post)}>
                                         <MoreVertIcon />
                                     </IconButton>
