@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import PostSProfile from "../PostSProfile";
 
 const Profile: React.FC = () => {
-  const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
+  const [user, setUser] = useState({userId: '', pseudo: '', email: '', avatar: ''});
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
@@ -47,31 +47,44 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-      <Container maxWidth="sm" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <CircularProgress />
-      </Container>
+        <Container maxWidth="sm"
+                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
+          <CircularProgress/>
+        </Container>
+    );
+  }
+
+  if (!user.userId) {
+    return (
+        <Container maxWidth="sm"
+                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
+          <Typography variant="body1" color="error">
+            Impossible de charger les informations de l'utilisateur.
+          </Typography>
+        </Container>
     );
   }
 
   return (
-    <>
-      <Container maxWidth="sm">
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center' }}>
-          <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
-          <Typography variant="h4" sx={{ mt: 2 }}>
-            {user.pseudo}
-          </Typography>
-          <Typography variant="body1" sx={{ mt: 1 }}>
-            {user.email}
-          </Typography>
-          <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
-            Modifier mon profil
-          </Button>
-        </Box>
-      </Container>
+      <>
+        <Container maxWidth="sm">
+          <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center'}}>
+            <Avatar alt="User Avatar" src={avatarSrc} sx={{width: 100, height: 100}}/>
+            <Typography variant="h4" sx={{mt: 2}}>
+              {user.pseudo}
+            </Typography>
+            <Typography variant="body1" sx={{mt: 1}}>
+              {user.email}
+            </Typography>
+            <Button variant="contained" color="primary" sx={{mt: 3}} onClick={() => navigate('/update-profile')}>
+              Modifier mon profil
+            </Button>
+          </Box>
+        </Container>
 
-      {user.userId && <PostSProfile userId={user.userId} />}
-    </>
+        {/* Affiche les posts uniquement si userId est défini */}
+        {user.userId && <PostSProfile userId={user.userId}/>}
+      </>
   );
 };
 

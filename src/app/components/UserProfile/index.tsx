@@ -1,13 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Container, Typography, Box, Avatar, CircularProgress } from '@mui/material';
-import { useParams } from 'react-router-dom';
+import { Container, Typography, Box, Avatar, CircularProgress, Button } from '@mui/material';
+import { useParams, useNavigate } from 'react-router-dom';
 import PostSProfile from '../PostSProfile';
 
 const UserProfile: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
+    const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchUserData = async () => {
@@ -16,6 +18,14 @@ const UserProfile: React.FC = () => {
                 if (!token) {
                     throw new Error('No auth token found');
                 }
+
+                // Récupère l'ID de l'utilisateur connecté
+                const currentUserResponse = await axios.get('http://localhost:8080/user/me', {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+                setCurrentUserId(currentUserResponse.data.id);
 
                 // Récupère les détails de l'utilisateur
                 const userDetailsResponse = await axios.get(`http://localhost:8080/user/${id}`, {
@@ -55,6 +65,12 @@ const UserProfile: React.FC = () => {
                     <Typography variant="body1" sx={{ mt: 1 }}>
                         {user.email}
                     </Typography>
+                    {/* Affiche le bouton si l'utilisateur connecté est sur sa propre page */}
+                    {currentUserId === id && (
+                        <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
+                            Modifier mon profil
+                        </Button>
+                    )}
                 </Box>
             </Container>
 
