@@ -3,6 +3,7 @@ import axios from 'axios';
 import { Container, Typography, Box, Avatar, CircularProgress, Button } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import PostSProfile from "../PostSProfile";
+import FriendList from "../FriendList";
 
 const Profile: React.FC = () => {
   const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
@@ -54,24 +55,41 @@ const Profile: React.FC = () => {
   }
 
   return (
-    <>
-      <Container maxWidth="sm">
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center' }}>
-          <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
-          <Typography variant="h4" sx={{ mt: 2 }}>
-            {user.pseudo}
-          </Typography>
-          <Typography variant="body1" sx={{ mt: 1 }}>
-            {user.email}
-          </Typography>
-          <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
-            Modifier mon profil
-          </Button>
-        </Box>
-      </Container>
+      <>
+        <Container maxWidth="sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center' }}>
+            <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
+            <Typography variant="h4" sx={{ mt: 2 }}>
+              {user.pseudo}
+            </Typography>
+            <Typography variant="body1" sx={{ mt: 1 }}>
+              {user.email}
+            </Typography>
+            <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
+              Modifier mon profil
+            </Button>
+          </Box>
+        </Container>
 
-      {user.userId && <PostSProfile userId={user.userId} />}
-    </>
+        {user.userId && (
+            <Container  sx={{ mt: 6 }}>
+              <Box sx={{ display: 'flex' }}>
+                {/* Left Column (Empty) */}
+                <Box sx={{ flex: 1,  px: 2}}></Box>
+
+                {/* Middle Column (Posts) */}
+                <Box sx={{ flex: 1, px: 2 }}>
+                  <PostSProfile userId={user.userId} />
+                </Box>
+
+                {/* Right Column (Friend List) */}
+                <Box sx={{ flex: 1, px: 2 }}>
+                  <FriendList userId={user.userId} />
+                </Box>
+              </Box>
+            </Container>
+        )}
+      </>
   );
 };
 
