@@ -106,7 +106,7 @@ export function UpdateProfile() {
             const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
                 email: userData.email,
                 pseudo: userData.pseudo,
-                avatar: base64Strings[0],
+                avatar: base64Strings[0] ?? userData.avatar,
                 password: userData.password,
             }, {
                 headers: {
@@ -197,7 +197,7 @@ export function UpdateProfile() {
                             variant="h6"
                             sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                         >
-                            Avatar
+                            Image du post
                         </Typography>
                         <input
                             type="file"
@@ -231,7 +231,7 @@ export function UpdateProfile() {
                             sx={{ mt: 2, mb: 1 }}
                             onClick={handleChangeAvatar}
                         >
-                            Générer mon avatar
+                            Générer une image
                         </Button>
                     </Box>
                     <Button
