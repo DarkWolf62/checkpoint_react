@@ -10,11 +10,11 @@ import {
     Button,
     Chip
 } from "@mui/material";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Post } from "../../../interfaces/Post";
 import { useNotifications } from "@toolpad/core/useNotifications";
 import { useAtom } from "jotai";
-import { imagesAtom, base64StringsAtom, handleFileChangeAtom } from "../../Tools/base64ConvertImg";
+import { imagesAtom, base64StringsAtom, handleFileChangeAtom, clearStoreAtom } from "../../Tools/base64ConvertImg";
 
 export const UpdatePost: React.FC = () => {
     const [images] = useAtom(imagesAtom);
@@ -30,6 +30,16 @@ export const UpdatePost: React.FC = () => {
     const [generatedImage, setGeneratedImage] = useState<string | null>(null);
     const navigate = useNavigate();
     const notifications = useNotifications();
+
+    const [, clearStore] = useAtom(clearStoreAtom);
+
+    const location = useLocation();
+
+    useEffect(() => {
+        return () => {
+        clearStore();
+        };
+    }, [location, clearStore]);
 
     // Fetch existing post
     useEffect(() => {
@@ -248,7 +258,7 @@ export const UpdatePost: React.FC = () => {
                                                                                 variant="h6"
                                                                                 sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                                                                             >
-                                                                                Image du post
+                                                                                Illustration
                                                                             </Typography>
                                                                             <input
                                                                                 type="file"

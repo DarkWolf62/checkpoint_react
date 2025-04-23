@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { TextField, Button, Container, Typography, Box } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useNotifications } from '@toolpad/core/useNotifications';
 import axios from 'axios';
 import { useAtom } from 'jotai';
-import { base64StringsAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
+import { base64StringsAtom, clearStoreAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
 import { ChangeEvent } from 'react';
 
 export function UpdateProfile() {
@@ -13,6 +13,16 @@ export function UpdateProfile() {
     const [, handleFileChange] = useAtom(handleFileChangeAtom);
     const navigate = useNavigate();
     const notifications = useNotifications();
+    const [, clearStore] = useAtom(clearStoreAtom);
+
+    const location = useLocation();
+
+    React.useEffect(() => {
+        return () => {
+        clearStore();
+        };
+    }, [location, clearStore]);
+    
     const [userData, setUserData] = React.useState({
         id: '',
         email: '',
@@ -96,7 +106,7 @@ export function UpdateProfile() {
             const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
                 email: userData.email,
                 pseudo: userData.pseudo,
-                avatar: base64Strings[0],
+                avatar: base64Strings[0] ?? userData.avatar,
                 password: userData.password,
             }, {
                 headers: {
@@ -187,7 +197,7 @@ export function UpdateProfile() {
                             variant="h6"
                             sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                         >
-                            Avatar
+                            Image du post
                         </Typography>
                         <input
                             type="file"
@@ -221,7 +231,7 @@ export function UpdateProfile() {
                             sx={{ mt: 2, mb: 1 }}
                             onClick={handleChangeAvatar}
                         >
-                            Générer mon avatar
+                            Générer une image
                         </Button>
                     </Box>
                     <Button

@@ -35,3 +35,8 @@ export const handleFileChangeAtom = atom(
     }
   }
 );
+
+export const clearStoreAtom = atom(null, (get, set) => {
+    set(imagesAtom, []);
+    set(base64StringsAtom, []);
+  });
