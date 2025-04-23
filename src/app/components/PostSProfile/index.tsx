@@ -6,6 +6,7 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import OnePost from "../Posts/OnePost";
 import PostComments from "../Posts/PostComments";
 import { Button } from "@mui/material";
+import {useNavigate} from "react-router-dom";
 
 interface UserPostsProps {
     userId: string;
@@ -18,6 +19,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
     const [selectedPost, setSelectedPost] = useState<any | null>(null);
     const [likes, setLikes] = useState<Record<string, number>>({});
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const navigate = useNavigate();
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -27,9 +29,18 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
                     throw new Error("No auth token found");
                 }
 
-                const response = await axios.post(
-                    `http://localhost:8080/post/author`,
-                    { authorId: userId },
+                // Récupérer l'ID de l'utilisateur connecté
+                const userResponse = await axios.get("http://localhost:8080/user/me", {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+                const loggedInUserId = userResponse.data.id;
+                setCurrentUserId(loggedInUserId);
+
+                // Récupérer les posts de l'utilisateur
+                const response = await axios.get(
+                    `http://localhost:8080/post/author?authorId=${userId}`,
                     {
                         headers: {
                             Authorization: `Bearer ${token}`,
@@ -38,14 +49,6 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
                 );
 
                 setPosts(response.data);
-
-                // Récupérer l'ID de l'utilisateur connecté
-                const userResponse = await axios.get("http://localhost:8080/user/me", {
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                });
-                setCurrentUserId(userResponse.data.id);
 
                 // Récupérer le nombre de likes pour chaque post
                 const likesCountResponses = await Promise.all(
@@ -71,7 +74,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
         };
 
         fetchPosts();
-    }, [userId]);
+    }, [userId, navigate]);
 
     const getAuthHeaders = () => {
         const token = localStorage.getItem("authToken");

@@ -49,6 +49,12 @@ export const FriendRequests: React.FC = () => {
                 }
             });
 
+            // Show success notification
+            notification.show("Ami ajouté avec succès", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
             // Optionally update the state to reflect the new friend request
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 400) {

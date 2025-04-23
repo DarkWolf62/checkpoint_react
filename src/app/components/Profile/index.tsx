@@ -6,7 +6,7 @@ import PostSProfile from "../PostSProfile";
 import FriendList from "../FriendList";
 
 const Profile: React.FC = () => {
-  const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
+  const [user, setUser] = useState({userId: '', pseudo: '', email: '', avatar: ''});
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
@@ -48,9 +48,21 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-      <Container maxWidth="sm" sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-        <CircularProgress />
-      </Container>
+        <Container maxWidth="sm"
+                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
+          <CircularProgress/>
+        </Container>
+    );
+  }
+
+  if (!user.userId) {
+    return (
+        <Container maxWidth="sm"
+                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
+          <Typography variant="body1" color="error">
+            Impossible de charger les informations de l'utilisateur.
+          </Typography>
+        </Container>
     );
   }
 
