@@ -50,6 +50,7 @@ const AllPosts = () => {
     const [searchText, setSearchText] = useState<string>('');
     const [result, setResult] = useState<SearchResult>({ hashtags: '', content: '' });
     const inputRef = useRef<HTMLInputElement>(null);
+    const [idUsersBlocked, setIdUsersBlocked] = useState<string[]>([]);
 
     // Nouveaux états pour gérer le survol et l'affichage d'un post individuel
     const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
@@ -71,6 +72,28 @@ const AllPosts = () => {
             content: searchOnlyText
         });
     };
+
+    const fetchBlockedUsers = async () => {
+        try {
+            const token = getAuthToken();
+            if (!token || !userId) return;
+
+            const response = await axios.get("http://localhost:8080/ban", getAuthHeaders());
+
+            const bans = response.data;
+
+            const blockedIds = bans
+                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === userId)
+                .map((ban: { userBanId: string }) => ban.userBanId);
+
+            setIdUsersBlocked(blockedIds);
+            console.log("Utilisateurs bloqués :", blockedIds);
+        } catch (error) {
+            console.error("Erreur lors de la récupération des utilisateurs bloqués", error);
+        }
+    };
+
+
 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
         const newValue = e.target.value;
@@ -198,6 +221,7 @@ const AllPosts = () => {
             const currentUserId = userResponse.data.id;
             setUserId(currentUserId);
             setRole(userResponse.data.role);
+            fetchBlockedUsers();
 
             const response = await axios.get(
                 "http://localhost:8080/post",
@@ -212,7 +236,8 @@ const AllPosts = () => {
                         new Date(b.publishedDate).getTime() -
                         new Date(a.publishedDate).getTime()
                 );
-                setPosts(sortedPosts);
+                const filteredPosts = sortedPosts.filter((post: Post) => !idUsersBlocked.includes(post.author.userId));
+                setPosts(filteredPosts);
 
                 const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
                     if (!acc.includes(post.author.userId)) {
