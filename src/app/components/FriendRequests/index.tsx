@@ -2,6 +2,8 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Avatar, Button, Tabs, Tab, Snackbar, Alert } from "@mui/material";
 import { useNotifications } from "@toolpad/core/useNotifications";
+import FriendRequestsList from "../FriendRequestsList";
+import FriendList from "../FriendList";
 
 const darkTheme = createTheme({
     palette: {
@@ -171,27 +173,37 @@ export const FriendRequests: React.FC = () => {
                                 onChange={handleSearchChange}
                                 sx={{ mt: 2 }}
                             />
-                            {users.map((user: any) => (
-                                <Box key={user.id} sx={{ display: 'flex', alignItems: 'center', mt: 2, justifyContent: 'space-between' }}>
-                                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                                        <Avatar alt={user.pseudo} src={user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar} sx={{ width: 50, height: 50, mr: 2 }} />
-                                        <Typography variant="body1">{user.pseudo}</Typography>
+                            {users
+                                .filter((user: any) => user.userId !== userId)
+                                .map((user: any) => (
+                                    <Box key={user.id} sx={{ display: 'flex', alignItems: 'center', mt: 2, justifyContent: 'space-between' }}>
+                                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                                            <Avatar
+                                                alt={user.pseudo}
+                                                src={user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar}
+                                                sx={{ width: 50, height: 50, mr: 2 }}
+                                            />
+                                            <Typography variant="body1">{user.pseudo}</Typography>
+                                        </Box>
+                                        <Button
+                                            variant="contained"
+                                            color="primary"
+                                            onClick={() => handleAddFriend(user.userId)}
+                                        >
+                                            Ajouter
+                                        </Button>
                                     </Box>
-                                    <Button variant="contained" color="primary" onClick={() => handleAddFriend(user.userId)}>Ajouter</Button>
-                                </Box>
-                            ))}
+                                ))}
                         </Box>
                     )}
-                    {tabIndex === 1 && (
+                    {tabIndex === 1 && userId &&(
                         <Box sx={{ mt: 2 }}>
-                            <Typography variant="body1">Demandes en cours</Typography>
-                            {/* Add content for "Demandes en cours" */}
+                            <FriendRequestsList userId={userId} />
                         </Box>
                     )}
-                    {tabIndex === 2 && (
+                    {tabIndex === 2 && userId &&(
                         <Box sx={{ mt: 2 }}>
-                            <Typography variant="body1">Amis</Typography>
-                            {/* Add content for "Amis" */}
+                            <FriendList userId={userId} />
                         </Box>
                     )}
                 </Box>
