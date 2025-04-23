@@ -187,7 +187,6 @@ export const UpdatePost: React.FC = () => {
                                 sx={{
                                     backgroundColor: "#4169E1",
                                     "&:hover": { backgroundColor: "#3656B3" },
-                                    width: "100px",
                                     alignSelf: "center",
                                     color: "white",
                                 }}
