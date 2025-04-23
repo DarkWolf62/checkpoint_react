@@ -1,10 +1,10 @@
 import React, { useState, useEffect, ChangeEvent } from "react";
 import axios from "axios";
 import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
 import { useAtom } from "jotai";
-import { imagesAtom, base64StringsAtom, handleFileChangeAtom } from "../../Tools/base64ConvertImg";
+import { imagesAtom, base64StringsAtom, handleFileChangeAtom, clearStoreAtom } from "../../Tools/base64ConvertImg";
 
 export const CreatePost: React.FC = () => {
     const [images] = useAtom(imagesAtom);
@@ -19,6 +19,15 @@ export const CreatePost: React.FC = () => {
     const [generatedImage, setGeneratedImage] = useState<string | null>(null);
     const navigate = useNavigate();
     const notifications = useNotifications();
+    const [, clearStore] = useAtom(clearStoreAtom);
+
+    const location = useLocation();
+
+    useEffect(() => {
+        return () => {
+        clearStore();
+        };
+    }, [location, clearStore]);
 
     useEffect(() => {
         const fetchUserId = async () => {

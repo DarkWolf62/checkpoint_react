@@ -1,10 +1,10 @@
 import * as React from 'react';
 import { TextField, Button, Container, Typography, Box } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useNotifications } from '@toolpad/core/useNotifications';
 import axios from 'axios';
 import { useAtom } from 'jotai';
-import { base64StringsAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
+import { base64StringsAtom, clearStoreAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
 import { ChangeEvent } from 'react';
 
 export function UpdateProfile() {
@@ -13,6 +13,16 @@ export function UpdateProfile() {
     const [, handleFileChange] = useAtom(handleFileChangeAtom);
     const navigate = useNavigate();
     const notifications = useNotifications();
+    const [, clearStore] = useAtom(clearStoreAtom);
+
+    const location = useLocation();
+
+    React.useEffect(() => {
+        return () => {
+        clearStore();
+        };
+    }, [location, clearStore]);
+    
     const [userData, setUserData] = React.useState({
         id: '',
         email: '',
