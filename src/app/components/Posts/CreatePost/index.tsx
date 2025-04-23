@@ -239,7 +239,7 @@ export const CreatePost: React.FC = () => {
                                                     variant="h6"
                                                     sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                                                 >
-                                                    Avatar
+                                                    Illustration
                                                 </Typography>
                                                 <input
                                                     type="file"

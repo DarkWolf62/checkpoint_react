@@ -258,7 +258,7 @@ export const UpdatePost: React.FC = () => {
                                                                                 variant="h6"
                                                                                 sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                                                                             >
-                                                                                Image du post
+                                                                                Illustration
                                                                             </Typography>
                                                                             <input
                                                                                 type="file"
