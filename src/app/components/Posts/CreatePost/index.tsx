@@ -1,7 +1,8 @@
-import React, {useState, useEffect} from "react";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
-import {createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip} from "@mui/material";
+import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useNotifications } from "@toolpad/core/useNotifications";
 
 export const CreatePost: React.FC = () => {
     const [description, setDescription] = useState("");
@@ -10,7 +11,9 @@ export const CreatePost: React.FC = () => {
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState("");
     const [authorId, setAuthorId] = useState<string | null>(null);
+    const [generatedImage, setGeneratedImage] = useState<string | null>(null);
     const navigate = useNavigate();
+    const notifications = useNotifications();
 
     useEffect(() => {
         const fetchUserId = async () => {
@@ -40,6 +43,29 @@ export const CreatePost: React.FC = () => {
         },
     });
 
+    const handleGenerateImage = () => {
+        try {
+            const images = [
+                "/images/imageGenere/animal_crossing.png",
+                "/images/imageGenere/image2.png",
+                "/images/imageGenere/image3.png",
+            ];
+            const randomImage = images[Math.floor(Math.random() * images.length)];
+            setGeneratedImage(randomImage);
+
+            notifications.show("Image générée avec succès !", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+        } catch (error) {
+            console.error("Erreur lors de la génération de l'image", error);
+            notifications.show("Erreur lors de la génération de l'image.", {
+                severity: "error",
+                autoHideDuration: 3000,
+            });
+        }
+    };
+
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
 
@@ -60,7 +86,7 @@ export const CreatePost: React.FC = () => {
 
         const postData = {
             content: description,
-            image: "", // Ajout d'une image si nécessaire
+            image: generatedImage || "",
             hashtag: hashtags.map(tag => `#${tag}`).join(" "),
             authorId: authorId,
         };
@@ -103,7 +129,7 @@ export const CreatePost: React.FC = () => {
 
     return (
         <ThemeProvider theme={darkTheme}>
-            <CssBaseline/>
+            <CssBaseline />
             <Box
                 sx={{
                     minHeight: "100vh",
@@ -175,6 +201,30 @@ export const CreatePost: React.FC = () => {
                                 />
                             ))}
                         </Box>
+
+                        {generatedImage && (
+                            <Box sx={{ textAlign: "center", marginTop: 2 }}>
+                                <img
+                                    src={generatedImage}
+                                    alt="Generated"
+                                    style={{ maxWidth: "100%", borderRadius: "10px" }}
+                                />
+                            </Box>
+                        )}
+
+                        <Button
+                            type="button"
+                            variant="contained"
+                            onClick={handleGenerateImage}
+                            sx={{
+                                backgroundColor: "#4169E1",
+                                "&:hover": { backgroundColor: "#3656B3" },
+                                width: "100%",
+                                color: "white",
+                            }}
+                        >
+                            Générer une image
+                        </Button>
 
                         <Button
                             type="submit"

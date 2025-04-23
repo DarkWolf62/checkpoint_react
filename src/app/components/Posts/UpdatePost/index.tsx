@@ -12,6 +12,7 @@ import {
 } from "@mui/material";
 import { useNavigate, useParams } from "react-router-dom";
 import { Post } from "../../../interfaces/Post";
+import { useNotifications } from "@toolpad/core/useNotifications";
 
 export const UpdatePost: React.FC = () => {
     const { id } = useParams();
@@ -21,9 +22,11 @@ export const UpdatePost: React.FC = () => {
     const [description, setDescription] = useState("");
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState("");
+    const [generatedImage, setGeneratedImage] = useState<string | null>(null);
     const navigate = useNavigate();
+    const notifications = useNotifications();
 
-    // Récupération du post existant
+    // Fetch existing post
     useEffect(() => {
         const fetchPostData = async () => {
             try {
@@ -34,6 +37,7 @@ export const UpdatePost: React.FC = () => {
                 setPost(response.data);
                 setDescription(response.data.content);
                 setHashtags(response.data.hashtag.split(" ").map(tag => tag.replace("#", "")));
+                setGeneratedImage(response.data.image || null);
             } catch (error) {
                 console.error("Erreur lors de la récupération du post", error);
             }
@@ -48,6 +52,29 @@ export const UpdatePost: React.FC = () => {
             text: { primary: "#ffffff" },
         },
     });
+
+    const handleGenerateImage = () => {
+        try {
+            const images = [
+                "/images/imageGenere/animal_crossing.png",
+                "/images/imageGenere/image2.png",
+                "/images/imageGenere/image3.png",
+            ];
+            const randomImage = images[Math.floor(Math.random() * images.length)];
+            setGeneratedImage(randomImage);
+
+            notifications.show("Image générée avec succès !", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+        } catch (error) {
+            console.error("Erreur lors de la génération de l'image", error);
+            notifications.show("Erreur lors de la génération de l'image.", {
+                severity: "error",
+                autoHideDuration: 3000,
+            });
+        }
+    };
 
     const handleHashtagInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setHashtagInput(event.target.value);
@@ -85,18 +112,27 @@ export const UpdatePost: React.FC = () => {
             ...post,
             content: description,
             hashtag: hashtags.map(tag => `#${tag}`).join(" "),
+            image: generatedImage || "",
             authorId: post.author.userId
         };
-
-        console.log(updatedPost)
 
         try {
             await axios.put(`http://localhost:8080/post/${id}`, updatedPost, {
                 headers: { Authorization: `Bearer ${token}` },
             });
+
+            notifications.show("Post mis à jour avec succès !", {
+                severity: "success",
+                autoHideDuration: 3000,
+            });
+
             navigate("/home");
         } catch (error) {
             console.error("Erreur lors de la mise à jour du post", error);
+            notifications.show("Erreur lors de la mise à jour du post.", {
+                severity: "error",
+                autoHideDuration: 3000,
+            });
         }
     };
 
@@ -181,6 +217,28 @@ export const UpdatePost: React.FC = () => {
                                     />
                                 ))}
                             </Box>
+                            {generatedImage && (
+                                <Box sx={{ textAlign: "center", marginTop: 2 }}>
+                                    <img
+                                        src={generatedImage}
+                                        alt="Generated"
+                                        style={{ maxWidth: "100%", borderRadius: "10px" }}
+                                    />
+                                </Box>
+                            )}
+                            <Button
+                                type="button"
+                                variant="contained"
+                                onClick={handleGenerateImage}
+                                sx={{
+                                    backgroundColor: "#4169E1",
+                                    "&:hover": { backgroundColor: "#3656B3" },
+                                    width: "100%",
+                                    color: "white",
+                                }}
+                            >
+                                Générer une image
+                            </Button>
                             <Button
                                 type="submit"
                                 variant="contained"
