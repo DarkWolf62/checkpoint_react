@@ -13,6 +13,7 @@ export function UpdateProfile() {
         pseudo: '',
         avatar: '',
         password: '',
+        image: '',
     });
     const [emailError, setEmailError] = React.useState<string | null>(null);
 
@@ -40,11 +41,6 @@ export function UpdateProfile() {
         fetchUserId();
     }, [navigate]);
 
-    React.useEffect(() => {
-        const storedUserData = JSON.parse(localStorage.getItem('userData') || '{}');
-        setUserData((prevData) => ({ ...prevData, ...storedUserData }));
-    }, []);
-
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = event.target;
         if (name === 'email') {
@@ -58,18 +54,15 @@ export function UpdateProfile() {
         setUserData((prevData) => ({ ...prevData, [name]: value }));
     };
 
-    const handleChangeAvatar = () => {
-        const images = [
-            '/images/avatarGenere/_2961.png',
-        ];
-
-        const randomImage = images[Math.floor(Math.random() * images.length)];
-        setUserData((prevData) => ({ ...prevData, avatar: randomImage }));
-
-        notifications.show('Avatar modifié avec succès !', {
-            severity: 'success',
-            autoHideDuration: 3000,
-        });
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                setUserData((prevData) => ({ ...prevData, image: reader.result as string }));
+            };
+            reader.readAsDataURL(file); // Convertir l'image en base64
+        }
     };
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -96,6 +89,7 @@ export function UpdateProfile() {
                 pseudo: userData.pseudo,
                 avatar: userData.avatar,
                 password: userData.password,
+                image: userData.image, // Inclure l'image encodée en base64
             }, {
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -172,22 +166,18 @@ export function UpdateProfile() {
                         value={userData.password}
                         onChange={handleChange}
                     />
-                    <Button
-                        type="button"
-                        fullWidth
-                        variant="contained"
-                        color="primary"
-                        sx={{ mt: 2, mb: 1 }}
-                        onClick={handleChangeAvatar}
-                    >
-                        Modifier mon avatar
-                    </Button>
+                    <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        style={{ marginTop: '10px' }}
+                    />
                     <Button
                         type="submit"
                         fullWidth
                         variant="contained"
                         color="primary"
-                        sx={{ mt: 1, mb: 2 }}
+                        sx={{ mt: 2, mb: 2 }}
                     >
                         Enregistrer
                     </Button>

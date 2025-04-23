@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Container, Typography, Box, Avatar, CircularProgress } from '@mui/material';
 import { useParams } from 'react-router-dom';
-import PostSProfile from "../PostSProfile";
+import PostSProfile from '../PostSProfile';
 
 const UserProfile: React.FC = () => {
-    const { id } = useParams<{ id: string }>(); // Récupère l'id depuis l'URL
+    const { id } = useParams<{ id: string }>();
     const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
     const [loading, setLoading] = useState(true);
 
@@ -17,13 +17,12 @@ const UserProfile: React.FC = () => {
                     throw new Error('No auth token found');
                 }
 
-                // Récupère les détails de l'utilisateur via l'ID
+                // Récupère les détails de l'utilisateur
                 const userDetailsResponse = await axios.get(`http://localhost:8080/user/${id}`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
                 });
-
                 setUser(userDetailsResponse.data);
             } catch (error) {
                 console.error('Error fetching user data:', error);
@@ -59,7 +58,8 @@ const UserProfile: React.FC = () => {
                 </Box>
             </Container>
 
-            {user.userId && <PostSProfile userId={user.userId} />}
+            {/* Utilisation de PostSProfile pour afficher les posts */}
+            <PostSProfile userId={id!} />
         </>
     );
 };
