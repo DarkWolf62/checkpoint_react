@@ -1,10 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, ChangeEvent } from "react";
 import axios from "axios";
 import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Button, Chip } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
+import { useAtom } from "jotai";
+import { imagesAtom, base64StringsAtom, handleFileChangeAtom } from "../../Tools/base64ConvertImg";
 
 export const CreatePost: React.FC = () => {
+    const [images] = useAtom(imagesAtom);
+    const [base64Strings] = useAtom(base64StringsAtom);
+    const [, handleFileChange] = useAtom(handleFileChangeAtom);
     const [description, setDescription] = useState("");
     const [descriptionError, setDescriptionError] = useState(false);
     const [descriptionHelperText, setDescriptionHelperText] = useState("");
@@ -86,7 +91,7 @@ export const CreatePost: React.FC = () => {
 
         const postData = {
             content: description,
-            image: generatedImage || "",
+            image: generatedImage || base64Strings[0],
             hashtag: hashtags.map(tag => `#${tag}`).join(" "),
             authorId: authorId,
         };
@@ -212,19 +217,56 @@ export const CreatePost: React.FC = () => {
                             </Box>
                         )}
 
-                        <Button
-                            type="button"
-                            variant="contained"
-                            onClick={handleGenerateImage}
-                            sx={{
-                                backgroundColor: "#4169E1",
-                                "&:hover": { backgroundColor: "#3656B3" },
-                                width: "100%",
-                                color: "white",
-                            }}
-                        >
-                            Générer une image
-                        </Button>
+                        <Box
+                                                sx={{
+                                                    border: '1px solid #333333',
+                                                    borderRadius: '8px',
+                                                    padding: '16px',
+                                                    marginTop: '16px',
+                                                    backgroundColor: '#333333',
+                                                }}
+                                            >
+                                                <Typography
+                                                    variant="h6"
+                                                    sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
+                                                >
+                                                    Avatar
+                                                </Typography>
+                                                <input
+                                                    type="file"
+                                                    accept="image/*"
+                                                    onChange={(event: ChangeEvent<HTMLInputElement>) => handleFileChange(event.target.files)}
+                                                    style={{ marginTop: '10px' }}
+                                                />
+                                                <Box
+                                                    sx={{
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        margin: '20px 0',
+                                                        maxWidth: '100%',
+                                                    }}
+                                                >
+                                                    <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
+                                                    <Typography
+                                                        variant="body1"
+                                                        sx={{ margin: '0 10px', fontWeight: 'bold', color: '#fff' }}
+                                                    >
+                                                        OU
+                                                    </Typography>
+                                                    <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
+                                                </Box>
+                                                <Button
+                                                    type="button"
+                                                    fullWidth
+                                                    variant="contained"
+                                                    color="primary"
+                                                    sx={{ mt: 2, mb: 1 }}
+                                                    onClick={handleGenerateImage}
+                                                >
+                                                    Générer une image
+                                                </Button>
+                                            </Box>
 
                         <Button
                             type="submit"

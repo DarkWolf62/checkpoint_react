@@ -3,8 +3,14 @@ import { TextField, Button, Container, Typography, Box } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '@toolpad/core/useNotifications';
 import axios from 'axios';
+import { useAtom } from 'jotai';
+import { base64StringsAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
+import { ChangeEvent } from 'react';
 
 export function UpdateProfile() {
+    const [images] = useAtom(imagesAtom);
+    const [base64Strings] = useAtom(base64StringsAtom);
+    const [, handleFileChange] = useAtom(handleFileChangeAtom);
     const navigate = useNavigate();
     const notifications = useNotifications();
     const [userData, setUserData] = React.useState({
@@ -68,17 +74,6 @@ export function UpdateProfile() {
         setUserData((prevData) => ({ ...prevData, [name]: value }));
     };
 
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        if (file) {
-            const reader = new FileReader();
-            reader.onload = () => {
-                setUserData((prevData) => ({ ...prevData, image: reader.result as string }));
-            };
-            reader.readAsDataURL(file); // Convertir l'image en base64
-        }
-    };
-
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const token = localStorage.getItem('authToken');
@@ -101,9 +96,8 @@ export function UpdateProfile() {
             const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
                 email: userData.email,
                 pseudo: userData.pseudo,
-                avatar: userData.avatar,
+                avatar: base64Strings[0],
                 password: userData.password,
-                image: userData.image, // Inclure l'image encodée en base64
             }, {
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -198,7 +192,7 @@ export function UpdateProfile() {
                         <input
                             type="file"
                             accept="image/*"
-                            onChange={handleFileChange}
+                            onChange={(event: ChangeEvent<HTMLInputElement>) => handleFileChange(event.target.files)}
                             style={{ marginTop: '10px' }}
                         />
                         <Box
