@@ -48,39 +48,45 @@ const FriendList: React.FC<FriendListProps> = ({ userId }) => {
       <Card>
         <CardContent>
           <Typography variant="h6">Liste d'amis</Typography>
-          <List>
-            {friends.map((friend, index) => (
-              <ListItem key={index} sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  <Avatar
-                    alt={friend.userId.userId === userId ? friend.userId1.pseudo : friend.userId.pseudo}
-                    src={
-                      friend.userId.userId === userId
-                        ? friend.userId1.avatar === 'N/A'
+          {friends.length === 0 ? (
+            <Typography variant="body1" color="textSecondary" sx={{ mt: 2 }}>
+              Vous n'avez aucun ami pour le moment.
+            </Typography>
+          ) : (
+            <List>
+              {friends.map((friend, index) => (
+                <ListItem key={index} sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    <Avatar
+                      alt={friend.userId.userId === userId ? friend.userId1.pseudo : friend.userId.pseudo}
+                      src={
+                        friend.userId.userId === userId
+                          ? friend.userId1.avatar === 'N/A'
+                            ? '/images/avatar-default.webp'
+                            : friend.userId1.avatar
+                          : friend.userId.avatar === 'N/A'
                           ? '/images/avatar-default.webp'
-                          : friend.userId1.avatar
-                        : friend.userId.avatar === 'N/A'
-                        ? '/images/avatar-default.webp'
-                        : friend.userId.avatar
+                          : friend.userId.avatar
+                      }
+                      sx={{ width: 50, height: 50, mr: 2 }}
+                    />
+                    <ListItemText
+                      primary={friend.userId.userId === userId ? friend.userId1.pseudo : friend.userId.pseudo}
+                    />
+                  </Box>
+                  <Button
+                    variant="contained"
+                    color="error"
+                    onClick={() =>
+                      handleRemoveFriend(friend.userId.userId === userId ? friend.userId1.userId : friend.userId.userId)
                     }
-                    sx={{ width: 50, height: 50, mr: 2 }}
-                  />
-                  <ListItemText
-                    primary={friend.userId.userId === userId ? friend.userId1.pseudo : friend.userId.pseudo}
-                  />
-                </Box>
-                <Button
-                  variant="contained"
-                  color="error"
-                  onClick={() =>
-                    handleRemoveFriend(friend.userId.userId === userId ? friend.userId1.userId : friend.userId.userId)
-                  }
-                >
-                  Supprimer
-                </Button>
-              </ListItem>
-            ))}
-          </List>
+                  >
+                    Supprimer
+                  </Button>
+                </ListItem>
+              ))}
+            </List>
+          )}
         </CardContent>
       </Card>
     </Box>

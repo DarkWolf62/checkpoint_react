@@ -4,6 +4,7 @@ import { Container, Typography, Box, Avatar, CircularProgress, Button } from '@m
 import { useNavigate } from 'react-router-dom';
 import PostSProfile from "../PostSProfile";
 import FriendList from "../FriendList";
+import BanList from "../BanList";
 
 const Profile: React.FC = () => {
   const [user, setUser] = useState({userId: '', pseudo: '', email: '', avatar: ''});
@@ -48,7 +49,7 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-        <Container maxWidth="sm"
+        <Container
                    sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
           <CircularProgress/>
         </Container>
@@ -57,7 +58,7 @@ const Profile: React.FC = () => {
 
   if (!user.userId) {
     return (
-        <Container maxWidth="sm"
+        <Container
                    sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
           <Typography variant="body1" color="error">
             Impossible de charger les informations de l'utilisateur.
@@ -68,8 +69,8 @@ const Profile: React.FC = () => {
 
   return (
       <>
-        <Container maxWidth="sm">
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center' }}>
+        <Container sx={{maxWidth: 'none !important'}}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center', maxWidth:"100%" }}>
             <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
             <Typography variant="h4" sx={{ mt: 2 }}>
               {user.pseudo}
@@ -84,10 +85,12 @@ const Profile: React.FC = () => {
         </Container>
 
         {user.userId && (
-            <Container  sx={{ mt: 6 }}>
+            <Container  sx={{ mt: 2 ,maxWidth:'none !important' }}>
               <Box sx={{ display: 'flex' }}>
                 {/* Left Column (Empty) */}
-                <Box sx={{ flex: 1,  px: 2}}></Box>
+                <Box sx={{ flex: 1,  px: 2}}>
+                  <BanList userId={user.userId} />
+                </Box>
 
                 {/* Middle Column (Posts) */}
                 <Box sx={{ flex: 1, px: 2 }}>

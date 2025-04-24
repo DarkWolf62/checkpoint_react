@@ -32,6 +32,13 @@ const darkTheme = createTheme({
         },
       },
     },
+      MuiContainer: {
+          styleOverrides: {
+              root: {
+                  maxWidth: 'none',
+              },
+          },
+      },
   },
 });
 
