@@ -581,7 +581,14 @@ const AllPosts = () => {
                                 <img
                                     src={post.image}
                                     alt="Post"
-                                    style={{ width: "100%", marginTop: "10px", borderRadius: "10px", maxHeight: "300px" }}
+                                    style={{
+                                        width: "100%",
+                                        height: "auto",
+                                        marginTop: "10px",
+                                        borderRadius: "10px",
+                                        maxHeight: "300px",
+                                        objectFit: "contain",
+                                    }}
                                 />
                             )}
                         </CardContent>
