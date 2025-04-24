@@ -73,27 +73,27 @@ const AllPosts = () => {
         });
     };
 
-    const fetchBlockedUsers = async () => {
+    const fetchBlockedUsers = async (currentUserId : string): Promise<string[]> => {
         try {
             const token = getAuthToken();
-            if (!token || !userId) return;
+            if (!token || !currentUserId) return [];
 
             const response = await axios.get("http://localhost:8080/ban", getAuthHeaders());
-
             const bans = response.data;
 
             const blockedIds = bans
-                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === userId)
+                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === currentUserId)
                 .map((ban: { userBanId: string }) => ban.userBanId);
 
             setIdUsersBlocked(blockedIds);
             console.log("Utilisateurs bloqués :", blockedIds);
+
+            return blockedIds;
         } catch (error) {
             console.error("Erreur lors de la récupération des utilisateurs bloqués", error);
+            return [];
         }
     };
-
-
 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
         const newValue = e.target.value;
@@ -219,10 +219,13 @@ const AllPosts = () => {
                 getAuthHeaders()
             );
             const currentUserId = userResponse.data.id;
+            console.log("userResponse.data.id" + userResponse.data.id)
+            console.log("currentUserId" + currentUserId)
             setUserId(currentUserId);
+            console.log("userId" + userId);
             setRole(userResponse.data.role);
-            fetchBlockedUsers();
-
+            const blockedIds = await fetchBlockedUsers(currentUserId);
+            console.log("blockedIds" + blockedIds);
             const response = await axios.get(
                 "http://localhost:8080/post",
                 getAuthHeaders()
@@ -236,7 +239,7 @@ const AllPosts = () => {
                         new Date(b.publishedDate).getTime() -
                         new Date(a.publishedDate).getTime()
                 );
-                const filteredPosts = sortedPosts.filter((post: Post) => !idUsersBlocked.includes(post.author.userId));
+                const filteredPosts = sortedPosts.filter((post: Post) => !blockedIds.includes(post.author.userId));
                 setPosts(filteredPosts);
 
                 const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
