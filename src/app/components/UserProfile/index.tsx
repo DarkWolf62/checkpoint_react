@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Container, Typography, Box, Avatar, CircularProgress, Button, Snackbar, Alert } from '@mui/material';
+import { Container, Typography, Box, Avatar, CircularProgress, Button, Snackbar, Alert, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import { useParams, useNavigate } from 'react-router-dom';
 import PostSProfile from '../PostSProfile';
 
@@ -11,6 +11,8 @@ const UserProfile: React.FC = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [bans, setBans] = useState<any[]>([]); // Liste des bannissements
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -21,7 +23,6 @@ const UserProfile: React.FC = () => {
                     throw new Error('No auth token found');
                 }
 
-                // Récupère l'ID de l'utilisateur connecté
                 const currentUserResponse = await axios.get('http://localhost:8080/user/me', {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -29,15 +30,21 @@ const UserProfile: React.FC = () => {
                 });
                 setCurrentUserId(currentUserResponse.data.id);
 
-                // Récupère les détails de l'utilisateur
                 const userDetailsResponse = await axios.get(`http://localhost:8080/user/${id}`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
                 });
                 setUser(userDetailsResponse.data);
+
+                const bansResponse = await axios.get('http://localhost:8080/ban', {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    }
+                });
+                setBans(bansResponse.data);
             } catch (error) {
-                console.error('Error fetching user data:', error);
+                console.error('Error fetching data:', error);
             } finally {
                 setLoading(false);
             }
@@ -55,9 +62,7 @@ const UserProfile: React.FC = () => {
 
             await axios.post(
                 `http://localhost:8080/ban`,
-                { userSourceId: currentUserId,
-                    userBanId:id
-                },
+                { userSourceId: currentUserId, userBanId: id },
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -65,13 +70,45 @@ const UserProfile: React.FC = () => {
                 }
             );
             setSuccess('Utilisateur banni avec succès.');
+
+            // Actualiser la liste des bannissements
+            const bansResponse = await axios.get('http://localhost:8080/ban', {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            setBans(bansResponse.data);
         } catch (error) {
             console.error('Error banning user:', error);
             setError('Erreur lors du bannissement de l\'utilisateur.');
+        } finally {
+            setDialogOpen(false);
+        }
+    };
+
+    const handleUnbanUser = async (banId: string) => {
+        try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                throw new Error('No auth token found');
+            }
+
+            await axios.delete(`http://localhost:8080/ban/${userBan.banId}`, {
+                headers: {
+                    Authorization: `Bearer ${token}`
+                }
+            });
+            setSuccess('Utilisateur débanni avec succès.');
+            setBans(bans.filter(ban => ban.banId !== userBan.banId)); // Met à jour la liste des bannissements
+        } catch (error) {
+            console.error('Error unbanning user:', error);
+            setError('Erreur lors du débannissement de l\'utilisateur.');
         }
     };
 
     const avatarSrc = user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar;
+
+    const userBan = bans.find(ban => ban.userSource.userId === currentUserId && ban.userBan.userId === id);
 
     if (loading) {
         return (
@@ -92,25 +129,43 @@ const UserProfile: React.FC = () => {
                     <Typography variant="body1" sx={{ mt: 1 }}>
                         {user.email}
                     </Typography>
-                    {/* Affiche le bouton si l'utilisateur connecté est sur sa propre page */}
                     {currentUserId === id && (
                         <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
                             Modifier mon profil
                         </Button>
                     )}
-                    {/* Bouton pour bannir l'utilisateur */}
-                    {currentUserId !== id && (
-                        <Button variant="contained" color="error" sx={{ mt: 3 }} onClick={handleBanUser}>
+                    {currentUserId !== id && !userBan && (
+                        <Button variant="contained" color="error" sx={{ mt: 3 }} onClick={() => setDialogOpen(true)}>
                             Bloquer
+                        </Button>
+                    )}
+                    {userBan && (
+                        <Button variant="contained" color="warning" sx={{ mt: 3 }} onClick={() => handleUnbanUser(userBan.id)}>
+                            Débloquer
                         </Button>
                     )}
                 </Box>
             </Container>
 
-            {/* Utilisation de PostSProfile pour afficher les posts */}
             <PostSProfile userId={id!} />
 
-            {/* Snackbar pour les messages de succès ou d'erreur */}
+            <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
+                <DialogTitle>Confirmer le bannissement</DialogTitle>
+                <DialogContent>
+                    <DialogContentText>
+                        Êtes-vous sûr de vouloir bloquer cet utilisateur ?
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setDialogOpen(false)} color="primary">
+                        Annuler
+                    </Button>
+                    <Button onClick={handleBanUser} color="error" autoFocus>
+                        Confirmer
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             <Snackbar open={!!error} autoHideDuration={6000} onClose={() => setError(null)}>
                 <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
                     {error}
