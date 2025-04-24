@@ -50,6 +50,7 @@ const AllPosts = () => {
     const [searchText, setSearchText] = useState<string>('');
     const [result, setResult] = useState<SearchResult>({ hashtags: '', content: '' });
     const inputRef = useRef<HTMLInputElement>(null);
+    const [idUsersBlocked, setIdUsersBlocked] = useState<string[]>([]);
 
     // Nouveaux états pour gérer le survol et l'affichage d'un post individuel
     const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
@@ -70,6 +71,28 @@ const AllPosts = () => {
             hashtags: extractedHashtags.join(" "),
             content: searchOnlyText
         });
+    };
+
+    const fetchBlockedUsers = async (currentUserId : string): Promise<string[]> => {
+        try {
+            const token = getAuthToken();
+            if (!token || !currentUserId) return [];
+
+            const response = await axios.get("http://localhost:8080/ban", getAuthHeaders());
+            const bans = response.data;
+
+            const blockedIds = bans
+                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === currentUserId)
+                .map((ban: { userBanId: string }) => ban.userBanId);
+
+            setIdUsersBlocked(blockedIds);
+            console.log("Utilisateurs bloqués :", blockedIds);
+
+            return blockedIds;
+        } catch (error) {
+            console.error("Erreur lors de la récupération des utilisateurs bloqués", error);
+            return [];
+        }
     };
 
     const handleInputChange = (e: ChangeEvent<HTMLInputElement>): void => {
@@ -153,6 +176,7 @@ const AllPosts = () => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [selectedPostMenu, setSelectedPostMenu] = useState<string | null>(null);
+    const [selectedPostAuthor, setSelectedPostAuthor] = useState<string | null>(null);
     const [editedContent, setEditedContent] = useState<string>("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [postToDelete, setPostToDelete] = useState<string | null>(null);
@@ -196,9 +220,13 @@ const AllPosts = () => {
                 getAuthHeaders()
             );
             const currentUserId = userResponse.data.id;
+            console.log("userResponse.data.id" + userResponse.data.id)
+            console.log("currentUserId" + currentUserId)
             setUserId(currentUserId);
+            console.log("userId" + userId);
             setRole(userResponse.data.role);
-
+            const blockedIds = await fetchBlockedUsers(currentUserId);
+            console.log("blockedIds" + blockedIds);
             const response = await axios.get(
                 "http://localhost:8080/post",
                 getAuthHeaders()
@@ -212,7 +240,8 @@ const AllPosts = () => {
                         new Date(b.publishedDate).getTime() -
                         new Date(a.publishedDate).getTime()
                 );
-                setPosts(sortedPosts);
+                const filteredPosts = sortedPosts.filter((post: Post) => !blockedIds.includes(post.author.userId));
+                setPosts(filteredPosts);
 
                 const userIds = sortedPosts.reduce((acc: string[], post: Post) => {
                     if (!acc.includes(post.author.userId)) {
@@ -410,6 +439,7 @@ const AllPosts = () => {
         event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
         setSelectedPostMenu(post.postId);
+        setSelectedPostAuthor(post.authorId);
         const postToEdit = posts.find((post) => post.postId === post.postId);
         if (postToEdit) {
             setEditedContent(postToEdit.content);
@@ -419,6 +449,7 @@ const AllPosts = () => {
     const handleMenuClose = () => {
         setAnchorEl(null);
         setSelectedPostMenu(null);
+        setSelectedPostAuthor(null);
     };
 
     const handleEditPost = async () => {
@@ -578,11 +609,12 @@ const AllPosts = () => {
                 ))
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-                <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
-                { role === "ADMIN" &&
-                    <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
-                }
+                {selectedPostAuthor === userId && (
+                    <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+                )}
+                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
             </Menu>
+
 
             <Dialog
                 open={isDialogOpen}
