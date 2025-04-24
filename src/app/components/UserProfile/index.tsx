@@ -8,10 +8,13 @@ const UserProfile: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+    const [currentUserRole, setCurrentUserRole] = useState<string | null>(null); // Rôle de l'utilisateur connecté
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [dialogOpen, setDialogOpen] = useState(false);
+    const [isDefinitive, setIsDefinitive] = useState(false); // État pour le bannissement définitif
+
     const [bans, setBans] = useState<any[]>([]); // Liste des bannissements
     const navigate = useNavigate();
 
@@ -29,6 +32,7 @@ const UserProfile: React.FC = () => {
                     }
                 });
                 setCurrentUserId(currentUserResponse.data.id);
+                setCurrentUserRole(currentUserResponse.data.role);
 
                 const userDetailsResponse = await axios.get(`http://localhost:8080/user/${id}`, {
                     headers: {
@@ -42,7 +46,9 @@ const UserProfile: React.FC = () => {
                         Authorization: `Bearer ${token}`
                     }
                 });
-                setBans(bansResponse.data);
+
+                // Ensure bans is an array
+                setBans(Array.isArray(bansResponse.data) ? bansResponse.data : []);
             } catch (error) {
                 console.error('Error fetching data:', error);
             } finally {
@@ -62,7 +68,7 @@ const UserProfile: React.FC = () => {
 
             await axios.post(
                 `http://localhost:8080/ban`,
-                { userSourceId: currentUserId, userBanId: id },
+                { userSourceId: currentUserId, userBanId: id, definitive: isDefinitive },
                 {
                     headers: {
                         Authorization: `Bearer ${token}`
@@ -71,7 +77,6 @@ const UserProfile: React.FC = () => {
             );
             setSuccess('Utilisateur banni avec succès.');
 
-            // Actualiser la liste des bannissements
             const bansResponse = await axios.get('http://localhost:8080/ban', {
                 headers: {
                     Authorization: `Bearer ${token}`
@@ -145,9 +150,10 @@ const UserProfile: React.FC = () => {
                         </Button>
                     )}
                 </Box>
+                {id &&(
+                <PostSProfile userId={id}/>
+                )}
             </Container>
-
-            <PostSProfile userId={id!} />
 
             <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)}>
                 <DialogTitle>Confirmer le bannissement</DialogTitle>
@@ -155,6 +161,18 @@ const UserProfile: React.FC = () => {
                     <DialogContentText>
                         Êtes-vous sûr de vouloir bloquer cet utilisateur ?
                     </DialogContentText>
+                    {currentUserRole === 'ADMIN' && (
+                        <Box sx={{ mt: 2 }}>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    checked={isDefinitive}
+                                    onChange={(e) => setIsDefinitive(e.target.checked)}
+                                />
+                                Bannissement définitif
+                            </label>
+                        </Box>
+                    )}
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setDialogOpen(false)} color="primary">
