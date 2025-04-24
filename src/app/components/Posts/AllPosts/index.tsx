@@ -176,6 +176,7 @@ const AllPosts = () => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
     const [selectedPostMenu, setSelectedPostMenu] = useState<string | null>(null);
+    const [selectedPostAuthor, setSelectedPostAuthor] = useState<string | null>(null);
     const [editedContent, setEditedContent] = useState<string>("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [postToDelete, setPostToDelete] = useState<string | null>(null);
@@ -438,6 +439,7 @@ const AllPosts = () => {
         event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
         setSelectedPostMenu(post.postId);
+        setSelectedPostAuthor(post.authorId);
         const postToEdit = posts.find((post) => post.postId === post.postId);
         if (postToEdit) {
             setEditedContent(postToEdit.content);
@@ -447,6 +449,7 @@ const AllPosts = () => {
     const handleMenuClose = () => {
         setAnchorEl(null);
         setSelectedPostMenu(null);
+        setSelectedPostAuthor(null);
     };
 
     const handleEditPost = async () => {
@@ -606,11 +609,12 @@ const AllPosts = () => {
                 ))
             )}
             <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-                <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
-                { role === "ADMIN" &&
-                    <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
-                }
+                {selectedPostAuthor === userId && (
+                    <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
+                )}
+                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
             </Menu>
+
 
             <Dialog
                 open={isDialogOpen}
