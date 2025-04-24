@@ -642,7 +642,7 @@ const AllPosts = () => {
                     </DialogContentText>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={handleCloseDialog} color="primary">
+                    <Button onClick={handleCloseDialog} color="primary" sx={{ color: "white" }}>
                         Annuler
                     </Button>
                     <Button
@@ -652,6 +652,7 @@ const AllPosts = () => {
                         }}
                         color="primary"
                         autoFocus
+                        sx={{ color: "red" }}
                     >
                         Supprimer
                     </Button>
