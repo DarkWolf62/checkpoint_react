@@ -4,11 +4,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useNotifications } from '@toolpad/core/useNotifications';
 import axios from 'axios';
 import { useAtom } from 'jotai';
-import { base64StringsAtom, clearStoreAtom, handleFileChangeAtom, imagesAtom } from '../Tools/base64ConvertImg';
+import { base64StringsAtom, clearStoreAtom, handleFileChangeAtom } from '../Tools/base64ConvertImg';
 import { ChangeEvent } from 'react';
 
 export function UpdateProfile() {
-    const [images] = useAtom(imagesAtom);
     const [base64Strings] = useAtom(base64StringsAtom);
     const [, handleFileChange] = useAtom(handleFileChangeAtom);
     const navigate = useNavigate();
@@ -19,10 +18,10 @@ export function UpdateProfile() {
 
     React.useEffect(() => {
         return () => {
-        clearStore();
+            clearStore();
         };
     }, [location, clearStore]);
-    
+
     const [userData, setUserData] = React.useState({
         id: '',
         email: '',
@@ -57,11 +56,12 @@ export function UpdateProfile() {
                     },
                 });
 
-                const { email, pseudo } = userDataResponse.data;
+                const { email, pseudo, avatar } = userDataResponse.data;
                 setUserData((prevData) => ({
                     ...prevData,
                     email: email || '',
                     pseudo: pseudo || '',
+                    avatar: avatar || '',
                 }));
 
             } catch (error) {
@@ -72,7 +72,6 @@ export function UpdateProfile() {
 
         fetchUserIdAndData();
     }, [navigate]);
-
 
     const handleChangeAvatar = () => {
         const images = [
@@ -120,19 +119,19 @@ export function UpdateProfile() {
             return;
         }
         try {
+            const updatedAvatar = base64Strings.length > 0 ? base64Strings[0] : userData.avatar;
+
             const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
                 userId: userData.id,
                 email: userData.email,
                 pseudo: userData.pseudo,
-                avatar: base64Strings[0] ?? userData.avatar,
+                avatar: updatedAvatar,
                 password: userData.password,
             }, {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
             });
-
-            console.log('Profile updated successfully:', response.data);
 
             localStorage.setItem('userData', JSON.stringify(response.data));
 
@@ -141,7 +140,7 @@ export function UpdateProfile() {
                 autoHideDuration: 3000,
             });
 
-            navigate('/home');
+            navigate('/profile');
         } catch (err) {
             notifications.show('Failed to update profile. Please try again.', {
                 severity: 'error',
@@ -202,6 +201,7 @@ export function UpdateProfile() {
                         autoComplete="password"
                         value={userData.password}
                         onChange={handleChange}
+                        type="password"
                     />
                     <Box
                         sx={{
