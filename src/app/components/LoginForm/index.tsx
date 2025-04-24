@@ -3,8 +3,9 @@ import axios from "axios";
 import { TextField, Button, Typography, Box, Link } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
+import {wait} from "@testing-library/user-event/dist/utils";
 
-export const LoginForm: React.FC = () => {
+export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
     const [emailError, setEmailError] = React.useState(false);
@@ -15,13 +16,11 @@ export const LoginForm: React.FC = () => {
     const navigate = useNavigate();
     const notifications = useNotifications();
 
-    // Fonction de validation de l'email
     const validateEmail = (email: string) => {
-        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA0-9]{2,}$/;
+        const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9]{2,}$/;
         return regex.test(email);
     };
 
-    // Gère la perte de focus sur le champ email pour valider
     const handleBlurEmail = () => {
         if (!validateEmail(email)) {
             setEmailError(true);
@@ -32,7 +31,39 @@ export const LoginForm: React.FC = () => {
         }
     };
 
-    // Fonction de connexion
+    const logout = () => {
+        localStorage.removeItem("authToken");
+    };
+
+    const getUserInfoId = async (token: string) => {
+        try {
+            const response = await axios.get("http://localhost:8080/user/me", {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+            return response.data.id;
+        } catch (error) {
+            console.error("Erreur lors de la récupération des informations utilisateur:", error);
+            return null;
+        }
+    };
+
+    const checkBanStatus = async (userId: string) => {
+        try {
+            const response = await axios.get("http://localhost:8080/ban");
+            if (Array.isArray(response.data)) {
+                return response.data.some(
+                    (banData) => banData.userBan.userId === userId && banData.definitive
+                );
+            }
+            return false;
+        } catch (error) {
+            console.error("Erreur lors de la vérification du statut de bannissement:", error);
+            return false;
+        }
+    };
+
     const handleLogin = async () => {
         if (!validateEmail(email)) {
             setEmailError(true);
@@ -50,73 +81,94 @@ export const LoginForm: React.FC = () => {
             setPasswordHelperText("");
         }
 
-        if (!validateEmail(email) || !password) return; // Empêche l'envoi si l'un des champs est invalide
+        if (!validateEmail(email) || !password) return;
 
         try {
             const response = await axios.post("http://localhost:8080/auth/login", { email, password });
-            console.log("Connexion réussie:", response.data);
-
-            // Stockage du token dans le localStorage
             const token = response.data;
-            localStorage.setItem("authToken", token);
 
-            // Affichage de la notification de succès
+            if (!token) {
+                setLoginError("Erreur lors de la récupération du token d'authentification");
+                return;
+            }
+
+            const userInfoId = await getUserInfoId(token);
+
+            if (!userInfoId) {
+                setLoginError("Erreur lors de la récupération des informations de l'utilisateur");
+                return;
+            }
+
+            const isBanned = await checkBanStatus(userInfoId);
+
+            if (isBanned) {
+                logout();
+                notifications.show("Utilisateur banni définitivement", {
+                    severity: "error",
+                    autoHideDuration: 5000,
+                });
+                return;
+            }
+
+            localStorage.setItem("authToken", token);
             notifications.show("Connexion réussie!", {
                 severity: "success",
                 autoHideDuration: 3000,
             });
 
+            onLogin();
             navigate("/home");
             window.location.reload();
         } catch (err) {
+            console.error("Erreur de connexion:", err);
             setLoginError("Email ou mot de passe invalide");
         }
     };
 
     return (
-            <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center", backgroundColor: "background.default" }}>
-                <Box sx={{ width: "100%", maxWidth: 400, padding: 3, boxShadow: 3, borderRadius: 2, backgroundColor: "background.paper" }}>
-                    <Typography variant="h5" align="center" gutterBottom sx={{ color: "text.primary" }}>
-                        Connexion
+        <Box sx={{ minHeight: "100vh", display: "flex", justifyContent: "center", alignItems: "center", backgroundColor: "background.default" }}>
+            <Box sx={{ width: "100%", maxWidth: 400, padding: 3, boxShadow: 3, borderRadius: 2, backgroundColor: "background.paper" }}>
+                <Typography variant="h5" align="center" gutterBottom sx={{ color: "text.primary" }}>
+                    Connexion
+                </Typography>
+                <TextField
+                    fullWidth
+                    label="Email"
+                    margin="normal"
+                    variant="outlined"
+                    InputLabelProps={{ style: { color: '#ffffff' } }}
+                    sx={{ input: { color: '#ffffff' } }}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={handleBlurEmail}
+                    error={emailError}
+                    helperText={emailHelperText}
+                />
+                <TextField
+                    fullWidth
+                    label="Mot de passe"
+                    type="password"
+                    margin="normal"
+                    variant="outlined"
+                    InputLabelProps={{ style: { color: '#ffffff' } }}
+                    sx={{ input: { color: '#ffffff' } }}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    error={passwordError}
+                    helperText={passwordHelperText}
+                />
+                {loginError && (
+                    <Typography variant="body2" color="error" align="center" sx={{ mt: 2 }}>
+                        {loginError}
                     </Typography>
-                    <TextField
-                        fullWidth
-                        label="Email"
-                        margin="normal"
-                        variant="outlined"
-                        InputLabelProps={{ style: { color: '#ffffff' } }}
-                        sx={{ input: { color: '#ffffff' } }}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        onBlur={handleBlurEmail}
-                        error={emailError}
-                        helperText={emailHelperText}
-                    />
-                    <TextField
-                        fullWidth
-                        label="Mot de passe"
-                        type="password"
-                        margin="normal"
-                        variant="outlined"
-                        InputLabelProps={{ style: { color: '#ffffff' } }}
-                        sx={{ input: { color: '#ffffff' } }}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        error={passwordError}
-                        helperText={passwordHelperText}
-                    />
-                    {loginError && (
-                        <Typography variant="body2" color="error" align="center" sx={{ mt: 2 }}>
-                            {loginError}
-                        </Typography>
-                    )}
-                    <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }} onClick={handleLogin}>
-                        Connexion
-                    </Button>
-                    <Typography variant="body2" align="center" sx={{ mt: 2, color: "text.primary" }}>
-                        Vous n'avez pas de compte? <Link href="/register" sx={{ color: "text.primary" }}>Inscrivez-vous</Link>
-                    </Typography>
-                </Box>
+                )}
+                <Button fullWidth variant="contained" color="primary" sx={{ mt: 2 }} onClick={handleLogin}>
+                    Connexion
+                </Button>
+                <Typography variant="body2" align="center" sx={{ mt: 2, color: "text.primary" }}>
+                    Vous n'avez pas de compte? <Link href="/register" sx={{ color: "text.primary" }}>Inscrivez-vous</Link>
+                </Typography>
             </Box>
+        </Box>
     );
 };
