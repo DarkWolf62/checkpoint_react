@@ -439,7 +439,7 @@ const AllPosts = () => {
         event.stopPropagation(); // Empêcher la propagation du clic pour ne pas ouvrir le post
         setAnchorEl(event.currentTarget);
         setSelectedPostMenu(post.postId);
-        setSelectedPostAuthor(post.authorId);
+        setSelectedPostAuthor(post.author.userId);
         const postToEdit = posts.find((post) => post.postId === post.postId);
         if (postToEdit) {
             setEditedContent(postToEdit.content);
@@ -558,7 +558,7 @@ const AllPosts = () => {
                         <CardHeader
                             avatar={<Avatar src={post.author.avatar} alt={authors[post.author.userId] || 'Auteur'} />}
                             action={
-                                role === "ADMIN" && (
+                                (role === "ADMIN" || userId === post.author.userId)&& (
                                     <IconButton onClick={(event) => handleMenuOpen(event, post)}>
                                         <MoreVertIcon />
                                     </IconButton>
@@ -612,7 +612,9 @@ const AllPosts = () => {
                 {selectedPostAuthor === userId && (
                     <MenuItem onClick={handleEditPost}>Modifier le post</MenuItem>
                 )}
-                <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                {(role === "ADMIN" || selectedPostAuthor === userId) && (
+                    <MenuItem onClick={() => handleOpenDialog(selectedPostMenu)}>Supprimer le post</MenuItem>
+                )}
             </Menu>
 
 
