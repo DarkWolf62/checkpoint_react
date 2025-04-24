@@ -73,7 +73,7 @@ const AllPosts = () => {
         });
     };
 
-    const fetchBlockedUsers = async (currentUserId : string): Promise<string[]> => {
+    const fetchBlockedUsers = async (currentUserId: string): Promise<string[]> => {
         try {
             const token = getAuthToken();
             if (!token || !currentUserId) return [];
@@ -82,8 +82,8 @@ const AllPosts = () => {
             const bans = response.data;
 
             const blockedIds = bans
-                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === currentUserId)
-                .map((ban: { userBanId: string }) => ban.userBanId);
+                .filter((ban: { userSource: { userId: string } }) => ban.userSource.userId === currentUserId)
+                .map((ban: { userBan: { userId: string } }) => ban.userBan.userId);
 
             setIdUsersBlocked(blockedIds);
             console.log("Utilisateurs bloqués :", blockedIds);
