@@ -34,28 +34,45 @@ export function UpdateProfile() {
     const [emailError, setEmailError] = React.useState<string | null>(null);
 
     React.useEffect(() => {
-        const fetchUserId = async () => {
+        const fetchUserIdAndData = async () => {
             const token = localStorage.getItem('authToken');
             if (!token) {
                 navigate('/login');
                 return;
             }
+
             try {
                 const userIdResponse = await axios.get('http://localhost:8080/user/me', {
                     headers: {
-                        Authorization: `Bearer ${token}`
-                    }
+                        Authorization: `Bearer ${token}`,
+                    },
                 });
+
                 const idUser = userIdResponse.data.id;
                 setUserData((prevData) => ({ ...prevData, id: idUser }));
+
+                const userDataResponse = await axios.get(`http://localhost:8080/user/${idUser}`, {
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                });
+
+                const { email, pseudo } = userDataResponse.data;
+                setUserData((prevData) => ({
+                    ...prevData,
+                    email: email || '',
+                    pseudo: pseudo || '',
+                }));
+
             } catch (error) {
-                console.error('Failed to fetch user ID:', error);
+                console.error('Erreur lors de la récupération des données utilisateur :', error);
                 navigate('/login');
             }
         };
 
-        fetchUserId();
+        fetchUserIdAndData();
     }, [navigate]);
+
 
     const handleChangeAvatar = () => {
         const images = [
@@ -104,15 +121,17 @@ export function UpdateProfile() {
         }
         try {
             const response = await axios.put(`http://localhost:8080/user/updateProfile/${userData.id}`, {
+                userId: userData.id,
                 email: userData.email,
                 pseudo: userData.pseudo,
                 avatar: base64Strings[0] ?? userData.avatar,
                 password: userData.password,
             }, {
                 headers: {
-                    Authorization: `Bearer ${token}`
-                }
+                    Authorization: `Bearer ${token}`,
+                },
             });
+
             console.log('Profile updated successfully:', response.data);
 
             localStorage.setItem('userData', JSON.stringify(response.data));
@@ -197,7 +216,7 @@ export function UpdateProfile() {
                             variant="h6"
                             sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                         >
-                            Image du post
+                            Modification d'avatar
                         </Typography>
                         <input
                             type="file"
