@@ -160,7 +160,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
     }
 
     return (
-        <Box display="flex" flexDirection="column" alignItems="center" mt={10}>
+        <Box display="flex" flexDirection="column" alignItems="center" mt={0}>
             {posts.length === 0 ? (
                 <Typography variant="body1" align="center">
                     Aucun post à afficher
