@@ -81,6 +81,10 @@ const AllPosts = () => {
             const response = await axios.get("http://localhost:8080/ban", getAuthHeaders());
             const bans = response.data;
 
+            if (!Array.isArray(bans) || bans.length === 0) {
+                return [];
+            }
+
             const blockedIds = bans
                 .filter((ban: { userSource: { userId: string } }) => ban.userSource.userId === currentUserId)
                 .map((ban: { userBan: { userId: string } }) => ban.userBan.userId);
