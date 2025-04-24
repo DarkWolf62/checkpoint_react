@@ -35,14 +35,14 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
         localStorage.removeItem("authToken");
     };
 
-    const getUserInfoId = async (token: string) => {
+    const getUserInfo = async (token: string) => {
         try {
             const response = await axios.get("http://localhost:8080/user/me", {
                 headers: {
                     Authorization: `Bearer ${token}`,
                 },
             });
-            return response.data.id;
+            return response.data; // Retourne toutes les infos utilisateur, pas juste l'ID
         } catch (error) {
             console.error("Erreur lors de la récupération des informations utilisateur:", error);
             return null;
@@ -92,14 +92,14 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
                 return;
             }
 
-            const userInfoId = await getUserInfoId(token);
+            const userInfo = await getUserInfo(token); // Maintenant on récupère toutes les infos
 
-            if (!userInfoId) {
+            if (!userInfo?.id) {
                 setLoginError("Erreur lors de la récupération des informations de l'utilisateur");
                 return;
             }
 
-            const isBanned = await checkBanStatus(userInfoId);
+            const isBanned = await checkBanStatus(userInfo.id);
 
             if (isBanned) {
                 logout();
@@ -111,6 +111,14 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
             }
 
             localStorage.setItem("authToken", token);
+            localStorage.setItem("userData", JSON.stringify({
+                id: userInfo.id,
+                avatar: userInfo.avatar,
+                email: userInfo.email,
+                pseudo: userInfo.pseudo,
+                role: userInfo.role
+            }));
+
             notifications.show("Connexion réussie!", {
                 severity: "success",
                 autoHideDuration: 3000,

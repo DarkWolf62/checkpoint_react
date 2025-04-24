@@ -22,8 +22,19 @@ export function Header() {
     const notification = useNotifications();
 
     React.useEffect(() => {
-        const storedUser = JSON.parse(localStorage.getItem('userData') || '{}');
-        setUser(storedUser);
+        const handleStorageChange = () => {
+            const storedUser = JSON.parse(localStorage.getItem('userData') || "{}");
+            setUser(storedUser);
+            setIsAuthenticated(!!localStorage.getItem('authToken'));
+        };
+
+        window.addEventListener('storage', handleStorageChange);
+
+        handleStorageChange();
+
+        return () => {
+            window.removeEventListener('storage', handleStorageChange);
+        };
     }, []);
 
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
@@ -41,7 +52,9 @@ export function Header() {
     function handleLogout() {
         console.log('User logged out');
         localStorage.removeItem('authToken');
+        localStorage.removeItem('userData');
         setIsAuthenticated(false);
+        setUser(null);
         navigate('/login');
         notification.show("Déconnexion réussie!", {
             severity: "success",
