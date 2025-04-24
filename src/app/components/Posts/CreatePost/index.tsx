@@ -277,19 +277,43 @@ export const CreatePost: React.FC = () => {
                                                 </Button>
                                             </Box>
 
-                        <Button
-                            type="submit"
-                            variant="contained"
+                        <Box
                             sx={{
-                                backgroundColor: "#4169E1",
-                                "&:hover": { backgroundColor: "#3656B3" },
-                                width: "100px",
-                                alignSelf: "center",
-                                color: "white",
+                                display: "flex",
+                                justifyContent: "space-between",
+                                marginTop: 2,
                             }}
                         >
-                            Publier
-                        </Button>
+                            <Button
+                                type="button"
+                                variant="contained"
+                                sx={{
+                                    backgroundColor: "#FF0000",
+                                    "&:hover": { backgroundColor: "#cf0c0c" },
+                                    color: "white",
+                                    width: "100px",
+                                }}
+                                onClick={() => {
+                                    navigate("/home");
+                                }}
+                            >
+                                Annuler
+                            </Button>
+
+                            <Button
+                                type="submit"
+                                variant="contained"
+                                sx={{
+                                    backgroundColor: "#4169E1",
+                                    "&:hover": { backgroundColor: "#3656B3" },
+                                    color: "white",
+                                    width: "100px",
+                                }}
+                            >
+                                Publier
+                            </Button>
+                        </Box>
+
                     </Box>
                 </Box>
             </Box>
