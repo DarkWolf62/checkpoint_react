@@ -73,7 +73,7 @@ const AllPosts = () => {
         });
     };
 
-    const fetchBlockedUsers = async (currentUserId : string): Promise<string[]> => {
+    const fetchBlockedUsers = async (currentUserId: string): Promise<string[]> => {
         try {
             const token = getAuthToken();
             if (!token || !currentUserId) return [];
@@ -81,9 +81,13 @@ const AllPosts = () => {
             const response = await axios.get("http://localhost:8080/ban", getAuthHeaders());
             const bans = response.data;
 
+            if (!Array.isArray(bans) || bans.length === 0) {
+                return [];
+            }
+
             const blockedIds = bans
-                .filter((ban: { userSourceId: string; userBanId: string }) => ban.userSourceId === currentUserId)
-                .map((ban: { userBanId: string }) => ban.userBanId);
+                .filter((ban: { userSource: { userId: string } }) => ban.userSource.userId === currentUserId)
+                .map((ban: { userBan: { userId: string } }) => ban.userBan.userId);
 
             setIdUsersBlocked(blockedIds);
             console.log("Utilisateurs bloqués :", blockedIds);
