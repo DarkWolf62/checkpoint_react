@@ -141,6 +141,7 @@ export function UpdateProfile() {
             });
 
             navigate('/profile');
+            window.location.reload();
         } catch (err) {
             notifications.show('Failed to update profile. Please try again.', {
                 severity: 'error',
