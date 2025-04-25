@@ -6,29 +6,46 @@ import { useNotifications } from "@toolpad/core/useNotifications";
 import { useAtom } from "jotai";
 import { imagesAtom, base64StringsAtom, handleFileChangeAtom, clearStoreAtom } from "../../Tools/base64ConvertImg";
 
+/**
+ * Component for creating a new post.
+ *
+ * This component allows users to create a post by providing a description, hashtags, and an image.
+ * Users can either upload an image or generate one randomly. The post is then submitted to the backend.
+ *
+ * @returns {JSX.Element} The rendered CreatePost component.
+ */
 export const CreatePost: React.FC = () => {
+    // State for managing uploaded images and their base64 strings
     const [images] = useAtom(imagesAtom);
     const [base64Strings] = useAtom(base64StringsAtom);
     const [, handleFileChange] = useAtom(handleFileChangeAtom);
+
+    // State for managing post content and validation
     const [description, setDescription] = useState("");
     const [descriptionError, setDescriptionError] = useState(false);
     const [descriptionHelperText, setDescriptionHelperText] = useState("");
+
+    // State for managing hashtags
     const [hashtags, setHashtags] = useState<string[]>([]);
     const [hashtagInput, setHashtagInput] = useState("");
+
+    // State for managing the author ID and generated image
     const [authorId, setAuthorId] = useState<string | null>(null);
     const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+
     const navigate = useNavigate();
     const notifications = useNotifications();
     const [, clearStore] = useAtom(clearStoreAtom);
-
     const location = useLocation();
 
+    // Clear the store when the component unmounts or location changes
     useEffect(() => {
         return () => {
-        clearStore();
+            clearStore();
         };
     }, [location, clearStore]);
 
+    // Fetch the current user's ID on component mount
     useEffect(() => {
         const fetchUserId = async () => {
             try {
@@ -38,12 +55,13 @@ export const CreatePost: React.FC = () => {
                 });
                 setAuthorId(response.data.id);
             } catch (error) {
-                console.error("Erreur lors de la récupération de l'authorId", error);
+                console.error("Error fetching authorId", error);
             }
         };
         fetchUserId();
     }, []);
 
+    // Define a dark theme for the component
     const darkTheme = createTheme({
         palette: {
             mode: "dark",
@@ -57,6 +75,12 @@ export const CreatePost: React.FC = () => {
         },
     });
 
+    /**
+     * Handles the generation of a random image.
+     *
+     * This function selects a random image from a predefined list and sets it as the generated image.
+     * It also displays a success or error notification.
+     */
     const handleGenerateImage = () => {
         try {
             const images = [
@@ -67,25 +91,33 @@ export const CreatePost: React.FC = () => {
             const randomImage = images[Math.floor(Math.random() * images.length)];
             setGeneratedImage(randomImage);
 
-            notifications.show("Image générée avec succès !", {
+            notifications.show("Image generated successfully!", {
                 severity: "success",
                 autoHideDuration: 3000,
             });
         } catch (error) {
-            console.error("Erreur lors de la génération de l'image", error);
-            notifications.show("Erreur lors de la génération de l'image.", {
+            console.error("Error generating image", error);
+            notifications.show("Error generating image.", {
                 severity: "error",
                 autoHideDuration: 3000,
             });
         }
     };
 
+    /**
+     * Handles the submission of the post.
+     *
+     * This function validates the description, prepares the post data, and sends it to the backend.
+     * If successful, the user is redirected to the home page.
+     *
+     * @param {React.FormEvent} event - The form submission event.
+     */
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
 
         if (description.trim() === "") {
             setDescriptionError(true);
-            setDescriptionHelperText("La description ne peut pas être vide.");
+            setDescriptionHelperText("Description cannot be empty.");
             return;
         }
 
@@ -94,7 +126,7 @@ export const CreatePost: React.FC = () => {
 
         const token = localStorage.getItem("authToken");
         if (!token || !authorId) {
-            console.error("Utilisateur non authentifié");
+            console.error("User not authenticated");
             return;
         }
 
@@ -111,10 +143,17 @@ export const CreatePost: React.FC = () => {
             });
             navigate("/home");
         } catch (error) {
-            console.error("Erreur lors de la publication du post", error);
+            console.error("Error submitting post", error);
         }
     };
 
+    /**
+     * Handles changes to the hashtag input field.
+     *
+     * This function updates the hashtag list when the user types or presses space.
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} event - The input change event.
+     */
     const handleHashtagInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;
         if (value.includes(" ")) {
@@ -127,6 +166,13 @@ export const CreatePost: React.FC = () => {
         }
     };
 
+    /**
+     * Handles the "Enter" key press in the hashtag input field.
+     *
+     * This function adds the current input as a hashtag if it is not empty or a duplicate.
+     *
+     * @param {React.KeyboardEvent} event - The key press event.
+     */
     const handleHashtagKeyPress = (event: React.KeyboardEvent) => {
         if (event.key === "Enter" && hashtagInput.trim() !== "") {
             event.preventDefault();
@@ -137,6 +183,11 @@ export const CreatePost: React.FC = () => {
         }
     };
 
+    /**
+     * Removes a hashtag from the list.
+     *
+     * @param {string} tag - The hashtag to remove.
+     */
     const removeHashtag = (tag: string) => {
         setHashtags(hashtags.filter((t) => t !== tag));
     };
@@ -167,7 +218,7 @@ export const CreatePost: React.FC = () => {
                     }}
                 >
                     <Typography variant="h4" gutterBottom>
-                        Création d'un post
+                        Créer un post
                     </Typography>
                     <Box
                         component="form"
@@ -227,55 +278,55 @@ export const CreatePost: React.FC = () => {
                         )}
 
                         <Box
-                                                sx={{
-                                                    border: '1px solid #333333',
-                                                    borderRadius: '8px',
-                                                    padding: '16px',
-                                                    marginTop: '16px',
-                                                    backgroundColor: '#333333',
-                                                }}
-                                            >
-                                                <Typography
-                                                    variant="h6"
-                                                    sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
-                                                >
-                                                    Illustration
-                                                </Typography>
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    onChange={(event: ChangeEvent<HTMLInputElement>) => handleFileChange(event.target.files)}
-                                                    style={{ marginTop: '10px' }}
-                                                />
-                                                <Box
-                                                    sx={{
-                                                        display: 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        margin: '20px 0',
-                                                        maxWidth: '100%',
-                                                    }}
-                                                >
-                                                    <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
-                                                    <Typography
-                                                        variant="body1"
-                                                        sx={{ margin: '0 10px', fontWeight: 'bold', color: '#fff' }}
-                                                    >
-                                                        OU
-                                                    </Typography>
-                                                    <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
-                                                </Box>
-                                                <Button
-                                                    type="button"
-                                                    fullWidth
-                                                    variant="contained"
-                                                    color="primary"
-                                                    sx={{ mt: 2, mb: 1 }}
-                                                    onClick={handleGenerateImage}
-                                                >
-                                                    Générer une image
-                                                </Button>
-                                            </Box>
+                            sx={{
+                                border: '1px solid #333333',
+                                borderRadius: '8px',
+                                padding: '16px',
+                                marginTop: '16px',
+                                backgroundColor: '#333333',
+                            }}
+                        >
+                            <Typography
+                                variant="h6"
+                                sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
+                            >
+                                Illustration
+                            </Typography>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(event: ChangeEvent<HTMLInputElement>) => handleFileChange(event.target.files)}
+                                style={{ marginTop: '10px' }}
+                            />
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    margin: '20px 0',
+                                    maxWidth: '100%',
+                                }}
+                            >
+                                <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
+                                <Typography
+                                    variant="body1"
+                                    sx={{ margin: '0 10px', fontWeight: 'bold', color: '#fff' }}
+                                >
+                                    OR
+                                </Typography>
+                                <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
+                            </Box>
+                            <Button
+                                type="button"
+                                fullWidth
+                                variant="contained"
+                                color="primary"
+                                sx={{ mt: 2, mb: 1 }}
+                                onClick={handleGenerateImage}
+                            >
+                                Générer une image
+                            </Button>
+                        </Box>
 
                         <Box
                             sx={{

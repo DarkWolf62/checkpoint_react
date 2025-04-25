@@ -36,6 +36,17 @@ const StyledCard = styled(Card)(({ theme }) => ({
     }
 }));
 
+/**
+ * Component to display all posts with search, like/dislike, and interaction functionalities.
+ *
+ * This component fetches and displays a list of posts, allowing users to:
+ * - Search posts by content or hashtags.
+ * - Like or dislike posts.
+ * - View individual posts.
+ * - Manage posts (edit/delete) if the user is an admin or the post's author.
+ *
+ * @returns {JSX.Element} The rendered AllPosts component.
+ */
 const AllPosts = () => {
     const [posts, setPosts] = useState<Post[]>([]);
     const [authors, setAuthors] = useState<Record<string, string>>({});
@@ -56,6 +67,11 @@ const AllPosts = () => {
     const [hoveredPostId, setHoveredPostId] = useState<string | null>(null);
     const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
+    /**
+     * Processes the search input to extract hashtags and plain text.
+     *
+     * @param {string} value - The search input value.
+     */
     const processInput = (value: string): void => {
         const hashtagRegex = /#(\w+)/g;
         const matches = Array.from(value.matchAll(hashtagRegex));
@@ -73,6 +89,12 @@ const AllPosts = () => {
         });
     };
 
+    /**
+     * Fetches the list of blocked users for the current user.
+     *
+     * @param {string} currentUserId - The ID of the current user.
+     * @returns {Promise<string[]>} A promise resolving to the list of blocked user IDs.
+     */
     const fetchBlockedUsers = async (currentUserId: string): Promise<string[]> => {
         try {
             const token = getAuthToken();
@@ -112,6 +134,9 @@ const AllPosts = () => {
         inputRef.current?.focus();
     };
 
+    /**
+     * Handles the search functionality by fetching posts based on the search input.
+     */
     const handleSearch = async () => {
         setIsLoading(true);
         try {
@@ -210,6 +235,9 @@ const AllPosts = () => {
             : {};
     };
 
+    /**
+     * Fetches the list of posts and their associated data (authors, likes, etc.).
+     */
     const fetchData = async () => {
         setIsLoading(true);
         try {
@@ -277,6 +305,11 @@ const AllPosts = () => {
         }
     };
 
+    /**
+     * Fetches the like count for each post.
+     *
+     * @param {Post[]} posts - The list of posts.
+     */
     const fetchLikesCount = async (posts: Post[]) => {
         try {
             const likesCountResponses = await Promise.all(

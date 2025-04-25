@@ -6,21 +6,45 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import OnePost from "../Posts/OnePost";
 import PostComments from "../Posts/PostComments";
 import { Button } from "@mui/material";
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
+/**
+ * Props interface for the PostSProfile component.
+ * @interface UserPostsProps
+ * @property {string} userId - The ID of the user whose posts are displayed.
+ */
 interface UserPostsProps {
     userId: string;
 }
 
+/**
+ * Component to display a user's profile posts.
+ *
+ * This component fetches and displays all posts created by a specific user.
+ * It allows users to like, dislike, and view individual posts in detail.
+ *
+ * @param {UserPostsProps} props - The props for the component.
+ * @returns {JSX.Element} The rendered PostSProfile component.
+ */
 const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
+    // State to store the list of posts
     const [posts, setPosts] = useState([]);
+    // State to manage the loading state
     const [isLoading, setIsLoading] = useState(true);
+    // State to store any error messages
     const [error, setError] = useState<string | null>(null);
+    // State to store the currently selected post for detailed view
     const [selectedPost, setSelectedPost] = useState<any | null>(null);
+    // State to store the number of likes for each post
     const [likes, setLikes] = useState<Record<string, number>>({});
+    // State to store the current logged-in user's ID
     const [currentUserId, setCurrentUserId] = useState<string | null>(null);
     const navigate = useNavigate();
 
+    /**
+     * Fetches the user's posts and their like counts.
+     * Also retrieves the current logged-in user's ID.
+     */
     useEffect(() => {
         const fetchPosts = async () => {
             try {
@@ -29,7 +53,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
                     throw new Error("No auth token found");
                 }
 
-                // Récupérer l'ID de l'utilisateur connecté
+                // Fetch the logged-in user's ID
                 const userResponse = await axios.get("http://localhost:8080/user/me", {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -38,7 +62,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
                 const loggedInUserId = userResponse.data.id;
                 setCurrentUserId(loggedInUserId);
 
-                // Récupérer les posts de l'utilisateur
+                // Fetch the posts created by the specified user
                 const response = await axios.get(
                     `http://localhost:8080/post/author?authorId=${userId}`,
                     {
@@ -50,7 +74,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
 
                 setPosts(response.data);
 
-                // Récupérer le nombre de likes pour chaque post
+                // Fetch the like counts for each post
                 const likesCountResponses = await Promise.all(
                     response.data.map((post: any) =>
                         axios.get(`http://localhost:8080/like/count/${post.postId}`, {
@@ -76,6 +100,11 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
         fetchPosts();
     }, [userId, navigate]);
 
+    /**
+     * Returns the authorization headers for API requests.
+     *
+     * @returns {object} The headers containing the authorization token.
+     */
     const getAuthHeaders = () => {
         const token = localStorage.getItem("authToken");
         return token
@@ -87,6 +116,12 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
             : {};
     };
 
+    /**
+     * Handles the like action for a post.
+     *
+     * @param {string} postId - The ID of the post to like.
+     * @param {React.MouseEvent} e - The mouse event triggered by the like button.
+     */
     const handleLike = async (postId: string, e: React.MouseEvent) => {
         e.stopPropagation();
         if (!currentUserId) return;
@@ -106,6 +141,12 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
         }
     };
 
+    /**
+     * Handles the dislike action for a post.
+     *
+     * @param {string} postId - The ID of the post to dislike.
+     * @param {React.MouseEvent} e - The mouse event triggered by the dislike button.
+     */
     const handleDislike = async (postId: string, e: React.MouseEvent) => {
         e.stopPropagation();
         if (!currentUserId) return;
@@ -217,7 +258,7 @@ const PostSProfile: React.FC<UserPostsProps> = ({ userId }) => {
                                 <PostComments
                                     postId={post.postId}
                                     writerId={currentUserId}
-                                    onCommentAdded={() => console.log("Comment added")}
+                                    onCommentAdded={() => {}}
                                     showAllComments={false}
                                     commentLimit={2}
                                 />

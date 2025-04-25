@@ -7,21 +7,37 @@ import { useAtom } from 'jotai';
 import { base64StringsAtom, clearStoreAtom, handleFileChangeAtom } from '../Tools/base64ConvertImg';
 import { ChangeEvent } from 'react';
 
+/**
+ * Component for updating the user's profile.
+ *
+ * This component allows users to update their profile information, including their email, username, password,
+ * and avatar. It provides form validation, avatar upload functionality, and integration with the backend API.
+ *
+ * @returns {JSX.Element} The rendered UpdateProfile component.
+ */
 export function UpdateProfile() {
+    // Atom to store base64-encoded strings of uploaded images
     const [base64Strings] = useAtom(base64StringsAtom);
+    // Atom to handle file input changes
     const [, handleFileChange] = useAtom(handleFileChangeAtom);
+    // Hook to navigate between routes
     const navigate = useNavigate();
+    // Hook to display notifications
     const notifications = useNotifications();
+    // Atom to clear the stored image data
     const [, clearStore] = useAtom(clearStoreAtom);
 
+    // React Router hook to get the current location
     const location = useLocation();
 
+    // Clear the image store when the component unmounts or the location changes
     React.useEffect(() => {
         return () => {
             clearStore();
         };
     }, [location, clearStore]);
 
+    // State to store user data
     const [userData, setUserData] = React.useState({
         id: '',
         email: '',
@@ -30,8 +46,15 @@ export function UpdateProfile() {
         password: '',
         image: '',
     });
+    // State to store email validation errors
     const [emailError, setEmailError] = React.useState<string | null>(null);
 
+    /**
+     * Fetches the user's ID and profile data from the backend.
+     *
+     * This function retrieves the user's ID and profile details using the authentication token.
+     * If the token is missing or invalid, the user is redirected to the login page.
+     */
     React.useEffect(() => {
         const fetchUserIdAndData = async () => {
             const token = localStorage.getItem('authToken');
@@ -41,6 +64,7 @@ export function UpdateProfile() {
             }
 
             try {
+                // Fetch the user's ID
                 const userIdResponse = await axios.get('http://localhost:8080/user/me', {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -50,6 +74,7 @@ export function UpdateProfile() {
                 const idUser = userIdResponse.data.id;
                 setUserData((prevData) => ({ ...prevData, id: idUser }));
 
+                // Fetch the user's profile data
                 const userDataResponse = await axios.get(`http://localhost:8080/user/${idUser}`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
@@ -65,7 +90,7 @@ export function UpdateProfile() {
                 }));
 
             } catch (error) {
-                console.error('Erreur lors de la récupération des données utilisateur :', error);
+                console.error('Error fetching user data:', error);
                 navigate('/login');
             }
         };
@@ -73,6 +98,11 @@ export function UpdateProfile() {
         fetchUserIdAndData();
     }, [navigate]);
 
+    /**
+     * Handles the avatar change by selecting a random predefined image.
+     *
+     * This function updates the user's avatar with a randomly selected image and displays a success notification.
+     */
     const handleChangeAvatar = () => {
         const images = [
             '/images/avatarGenere/_2961.png',
@@ -81,18 +111,25 @@ export function UpdateProfile() {
         const randomImage = images[Math.floor(Math.random() * images.length)];
         setUserData((prevData) => ({ ...prevData, avatar: randomImage }));
 
-        notifications.show('Avatar modifié avec succès !', {
+        notifications.show('Avatar successfully updated!', {
             severity: 'success',
             autoHideDuration: 3000,
         });
     };
 
+    /**
+     * Handles changes to the form fields.
+     *
+     * This function updates the corresponding field in the user data state and validates the email field.
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} event - The change event triggered by the input field.
+     */
     const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = event.target;
         if (name === 'email') {
             const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
             if (!emailPattern.test(value)) {
-                setEmailError('Adresse mail invalide');
+                setEmailError('Invalid email address');
             } else {
                 setEmailError(null);
             }
@@ -100,6 +137,14 @@ export function UpdateProfile() {
         setUserData((prevData) => ({ ...prevData, [name]: value }));
     };
 
+    /**
+     * Handles the form submission to update the user's profile.
+     *
+     * This function validates the form, sends the updated profile data to the backend API,
+     * and displays a success or error notification based on the response.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event - The form submission event.
+     */
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const token = localStorage.getItem('authToken');
@@ -161,7 +206,7 @@ export function UpdateProfile() {
                 }}
             >
                 <Typography component="h1" variant="h5">
-                    Modification du profil
+                    Mise à jour du profil
                 </Typography>
                 <Box component="form" onSubmit={handleSubmit} sx={{ mt: 3 }}>
                     <TextField
@@ -183,7 +228,7 @@ export function UpdateProfile() {
                         required
                         fullWidth
                         id="email"
-                        label="Email Address"
+                        label="Adresse email"
                         name="email"
                         autoComplete="email"
                         value={userData.email}
@@ -197,7 +242,7 @@ export function UpdateProfile() {
                         required
                         fullWidth
                         id="password"
-                        label="password"
+                        label="Mot de passe"
                         name="password"
                         autoComplete="password"
                         value={userData.password}
@@ -217,7 +262,7 @@ export function UpdateProfile() {
                             variant="h6"
                             sx={{ marginBottom: '16px', fontWeight: 'bold', textAlign: 'center' }}
                         >
-                            Modification d'avatar
+                            Mise à jour de l'avatar
                         </Typography>
                         <input
                             type="file"
@@ -239,7 +284,7 @@ export function UpdateProfile() {
                                 variant="body1"
                                 sx={{ margin: '0 10px', fontWeight: 'bold', color: '#fff' }}
                             >
-                                OU
+                                OR
                             </Typography>
                             <Box sx={{ flex: 1, height: '1px', backgroundColor: '#ccc' }} />
                         </Box>
@@ -251,7 +296,7 @@ export function UpdateProfile() {
                             sx={{ mt: 2, mb: 1 }}
                             onClick={handleChangeAvatar}
                         >
-                            Générer une image
+                            Générer un avatar
                         </Button>
                     </Box>
                     <Button
@@ -261,7 +306,7 @@ export function UpdateProfile() {
                         color="primary"
                         sx={{ mt: 2, mb: 2 }}
                     >
-                        Enregistrer
+                        Sauvegarder
                     </Button>
                 </Box>
             </Box>

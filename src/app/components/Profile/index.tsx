@@ -6,11 +6,27 @@ import PostSProfile from "../PostSProfile";
 import FriendList from "../FriendList";
 import BanList from "../BanList";
 
+/**
+ * Profile component to display the user's profile information, posts, friends, and banned users.
+ *
+ * This component fetches the user's data from the backend, including their profile details,
+ * posts, friend list, and ban list. It also provides a button to navigate to the profile update page.
+ *
+ * @returns {JSX.Element} The rendered Profile component.
+ */
 const Profile: React.FC = () => {
-  const [user, setUser] = useState({userId: '', pseudo: '', email: '', avatar: ''});
-  const navigate = useNavigate();
+  // State to store the user's profile information
+  const [user, setUser] = useState({ userId: '', pseudo: '', email: '', avatar: '' });
+  // State to manage the loading state
   const [loading, setLoading] = useState(true);
+  // Hook to navigate between routes
+  const navigate = useNavigate();
 
+  /**
+   * Fetches the user's profile data on component mount.
+   *
+   * This function retrieves the user's ID and details from the backend using the authentication token.
+   */
   useEffect(() => {
     const fetchUserData = async () => {
       try {
@@ -45,21 +61,26 @@ const Profile: React.FC = () => {
     fetchUserData();
   }, []);
 
+  // Determine the avatar source, using a default image if none is provided
   const avatarSrc = user.avatar === 'N/A' ? '/images/avatar-default.webp' : user.avatar;
 
   if (loading) {
+    // Render a loading spinner while data is being fetched
     return (
         <Container
-                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
-          <CircularProgress/>
+            sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}
+        >
+          <CircularProgress />
         </Container>
     );
   }
 
   if (!user.userId) {
+    // Render an error message if the user data could not be loaded
     return (
         <Container
-                   sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh'}}>
+            sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}
+        >
           <Typography variant="body1" color="error">
             Impossible de charger les informations de l'utilisateur.
           </Typography>
@@ -69,8 +90,17 @@ const Profile: React.FC = () => {
 
   return (
       <>
-        <Container sx={{maxWidth: 'none !important'}}>
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mt: 4, textAlign: 'center', maxWidth:"100%" }}>
+        <Container sx={{ maxWidth: 'none !important' }}>
+          <Box
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                mt: 4,
+                textAlign: 'center',
+                maxWidth: "100%"
+              }}
+          >
             <Avatar alt="User Avatar" src={avatarSrc} sx={{ width: 100, height: 100 }} />
             <Typography variant="h4" sx={{ mt: 2 }}>
               {user.pseudo}
@@ -78,17 +108,22 @@ const Profile: React.FC = () => {
             <Typography variant="body1" sx={{ mt: 1 }}>
               {user.email}
             </Typography>
-            <Button variant="contained" color="primary" sx={{ mt: 3 }} onClick={() => navigate('/update-profile')}>
+            <Button
+                variant="contained"
+                color="primary"
+                sx={{ mt: 3 }}
+                onClick={() => navigate('/update-profile')}
+            >
               Modifier mon profil
             </Button>
           </Box>
         </Container>
 
         {user.userId && (
-            <Container  sx={{ mt: 2 ,maxWidth:'none !important' }}>
+            <Container sx={{ mt: 2, maxWidth: 'none !important' }}>
               <Box sx={{ display: 'flex' }}>
-                {/* Left Column (Empty) */}
-                <Box sx={{ flex: 1,  px: 2}}>
+                {/* Left Column (Ban List) */}
+                <Box sx={{ flex: 1, px: 2 }}>
                   <BanList userId={user.userId} />
                 </Box>
 

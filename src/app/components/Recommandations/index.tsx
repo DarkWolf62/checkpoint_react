@@ -2,10 +2,25 @@ import { Box, Typography, Avatar } from "@mui/material";
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 
+/**
+ * Component to display user recommendations.
+ *
+ * This component fetches and displays a list of recommended users for the logged-in user.
+ * It retrieves the current user's ID and then fetches recommendations from the backend.
+ *
+ * @returns {JSX.Element} The rendered Recommandations component.
+ */
 export const Recommandations: React.FC = () => {
+    // State to store the list of recommended users
     const [recommendations, setRecommendations] = useState<any[]>([]);
+    // State to store the current user's ID
     const [userId, setUserId] = useState<string | null>(null);
 
+    /**
+     * Fetches the current user's ID on component mount.
+     *
+     * This function retrieves the user's ID from the backend using the authentication token.
+     */
     useEffect(() => {
         const fetchUserId = async () => {
             try {
@@ -29,6 +44,11 @@ export const Recommandations: React.FC = () => {
         fetchUserId();
     }, []);
 
+    /**
+     * Fetches the list of recommended users for the current user.
+     *
+     * This function retrieves recommendations from the backend using the user's ID and authentication token.
+     */
     useEffect(() => {
         const fetchRecommendations = async () => {
             try {

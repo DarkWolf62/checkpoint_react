@@ -4,8 +4,12 @@ import { createTheme, ThemeProvider, CssBaseline, Box, Typography, TextField, Av
 import { useNotifications } from "@toolpad/core/useNotifications";
 import FriendRequestsList from "../FriendRequestsList";
 import FriendList from "../FriendList";
-import {Recommandations} from "../Recommandations";
+import { Recommandations } from "../Recommandations";
 
+/**
+ * Create a dark theme for the application
+ * Sets background colors, text colors and overall appearance
+ */
 const darkTheme = createTheme({
     palette: {
         mode: "dark",
@@ -19,22 +23,53 @@ const darkTheme = createTheme({
     },
 });
 
+/**
+ * Main component to manage friend requests.
+ *
+ * This component allows users to search for other users, manage pending friend requests,
+ * and display the list of existing friends.
+ *
+ * @returns {JSX.Element} The rendered FriendRequests component.
+ */
 export const FriendRequests: React.FC = () => {
+    // State to manage the search input value
     const [search, setSearch] = useState('');
+    // State to store the list of found users
     const [users, setUsers] = useState([]);
+    // State to manage the active tab index
     const [tabIndex, setTabIndex] = useState(0);
+    // State to store the current user's ID
     const [userId, setUserId] = useState<string | null>(null);
+    // State to manage error messages
     const [error, setError] = useState<string | null>(null);
+    // Notifications to display success or error messages
     const notification = useNotifications();
 
+    /**
+     * Handles changes to the search input value.
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} event - The input change event.
+     */
     const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setSearch(event.target.value);
     };
 
+    /**
+     * Handles tab changes.
+     *
+     * @param {React.SyntheticEvent} event - The tab change event.
+     * @param {number} newValue - The index of the newly selected tab.
+     */
     const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
         setTabIndex(newValue);
     };
 
+    /**
+     * Handles adding a friend.
+     * Sends a friend request to the specified user
+     *
+     * @param {string} userId1 - The ID of the user to add as a friend.
+     */
     const handleAddFriend = async (userId1: string) => {
         try {
             const token = localStorage.getItem('authToken');
@@ -50,13 +85,12 @@ export const FriendRequests: React.FC = () => {
                 }
             });
 
-            // Show success notification
+            // Show a success notification
             notification.show("Ami ajouté avec succès", {
                 severity: "success",
                 autoHideDuration: 3000,
             });
 
-            // Optionally update the state to reflect the new friend request
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 400) {
                 setError('Erreur lors de la création de la demande d\'ami');
@@ -70,6 +104,10 @@ export const FriendRequests: React.FC = () => {
         }
     };
 
+    /**
+     * Fetches the current user's ID when the component is mounted.
+     * This is necessary to identify the current user for friend operations.
+     */
     useEffect(() => {
         const fetchUserId = async () => {
             try {
@@ -93,6 +131,10 @@ export const FriendRequests: React.FC = () => {
         fetchUserId();
     }, []);
 
+    /**
+     * Performs a search for users based on the search input value.
+     * This effect runs whenever the search term changes.
+     */
     useEffect(() => {
         const handleSearch = async () => {
             try {
@@ -138,6 +180,7 @@ export const FriendRequests: React.FC = () => {
                     color: "text.primary",
                 }}
             >
+                {/* Header section */}
                 <Box
                     sx={{
                         backgroundColor: "background.paper",
@@ -153,6 +196,7 @@ export const FriendRequests: React.FC = () => {
                         Demandes d'amis
                     </Typography>
                 </Box>
+                {/* Main content section with tabs */}
                 <Box
                     sx={{
                         backgroundColor: "background.paper",
@@ -166,10 +210,11 @@ export const FriendRequests: React.FC = () => {
                     }}
                 >
                     <Tabs value={tabIndex} onChange={handleTabChange} centered>
-                        <Tab label="Rechercher" />
-                        <Tab label="Demandes en cours" />
+                        <Tab label="Recherche" />
+                        <Tab label="Demandes en attente" />
                         <Tab label="Amis" />
                     </Tabs>
+                    {/* Search tab content */}
                     {tabIndex === 0 && (
                         <Box sx={{ mt: 2 }}>
                             <TextField
@@ -180,6 +225,7 @@ export const FriendRequests: React.FC = () => {
                                 onChange={handleSearchChange}
                                 sx={{ mt: 2 }}
                             />
+                            {/* Display search results, filtering out the current user */}
                             {users
                                 .filter((user: any) => user.userId !== userId)
                                 .map((user: any) => (
@@ -203,19 +249,23 @@ export const FriendRequests: React.FC = () => {
                                 ))}
                         </Box>
                     )}
+                    {/* Pending requests tab content */}
                     {tabIndex === 1 && userId &&(
                         <Box sx={{ mt: 2 }}>
                             <FriendRequestsList userId={userId} />
                         </Box>
                     )}
+                    {/* Friends list tab content */}
                     {tabIndex === 2 && userId &&(
                         <Box sx={{ mt: 2 }}>
                             <FriendList userId={userId} />
                         </Box>
                     )}
                 </Box>
+                {/* Recommendations component */}
                 <Recommandations/>
             </Box>
+            {/* Error notification */}
             <Snackbar open={!!error} autoHideDuration={6000} onClose={() => setError(null)}>
                 <Alert onClose={() => setError(null)} severity="error" sx={{ width: '100%' }}>
                     {error}

@@ -13,6 +13,14 @@ import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
 import PersonAddIcon from '@mui/icons-material/PersonAdd';
 
+/**
+ * Header component for the application.
+ *
+ * This component displays a responsive navigation bar with options for authenticated users,
+ * including friend requests, user settings, and logout functionality.
+ *
+ * @returns {JSX.Element} The rendered Header component.
+ */
 export function Header() {
     const navigate = useNavigate();
     const [anchorElNav, setAnchorElNav] = React.useState<null | HTMLElement>(null);
@@ -21,6 +29,9 @@ export function Header() {
     const [user, setUser] = React.useState<{ avatar?: string } | null>(null);
     const notification = useNotifications();
 
+    /**
+     * Effect to handle changes in localStorage and update user authentication state.
+     */
     React.useEffect(() => {
         const handleStorageChange = () => {
             const storedUser = JSON.parse(localStorage.getItem('userData') || "{}");
@@ -37,18 +48,32 @@ export function Header() {
         };
     }, []);
 
+    /**
+     * Opens the navigation menu.
+     *
+     * @param {React.MouseEvent<HTMLElement>} event - The event triggered by clicking the menu button.
+     */
     const handleOpenNavMenu = (event: React.MouseEvent<HTMLElement>) => {
         setAnchorElNav(event.currentTarget);
     };
 
+    /**
+     * Closes the navigation menu.
+     */
     const handleCloseNavMenu = () => {
         setAnchorElNav(null);
     };
 
+    /**
+     * Closes the user menu.
+     */
     const handleCloseUserMenu = () => {
         setAnchorElUser(null);
     };
 
+    /**
+     * Logs out the user by clearing authentication data and navigating to the login page.
+     */
     function handleLogout() {
         console.log('User logged out');
         localStorage.removeItem('authToken');
@@ -65,6 +90,9 @@ export function Header() {
 
     const settings = ['Profil', 'Se Déconnecter'];
 
+    /**
+     * Navigates to the friend requests page.
+     */
     const handleFriendRequests = () => {
         navigate('/friend-requests');
     };
@@ -145,15 +173,15 @@ export function Header() {
                     <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' } }}></Box>
 
                     {isAuthenticated && (
-                       <Button
-                           onClick={handleFriendRequests}
+                        <Button
+                            onClick={handleFriendRequests}
                             color="inherit"
                             startIcon={<PersonAddIcon />}
-                           sx={{ mr: 2 }}
-                         >
+                            sx={{ mr: 2 }}
+                        >
                             Demandes d'ami
                         </Button>
-                )}
+                    )}
 
                     <Box sx={{ flexGrow: 0 }}>
                         {isAuthenticated ? (

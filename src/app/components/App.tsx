@@ -12,9 +12,23 @@ import { UpdatePost } from "./Posts/UpdatePost";
 import UserProfile from "./UserProfile";
 import React, { useState, useEffect } from "react";
 
+/**
+ * Main application component.
+ *
+ * This component defines the structure of the application, including routes, authentication handling,
+ * and the global notifications provider. It ensures that users are redirected based on their authentication status.
+ *
+ * @returns {JSX.Element} The rendered App component.
+ */
 function App() {
+    // State to track if the user is authenticated
     const [isAuthenticated, setIsAuthenticated] = useState(!!localStorage.getItem("authToken"));
 
+    /**
+     * Effect to handle changes in localStorage for authentication.
+     *
+     * This effect listens for changes to the `authToken` in localStorage and updates the authentication state accordingly.
+     */
     useEffect(() => {
         const handleStorageChange = () => {
             setIsAuthenticated(!!localStorage.getItem("authToken"));
@@ -28,6 +42,7 @@ function App() {
         <NotificationsProvider>
             <Header />
             <Routes>
+                {/* Redirect to home or login based on authentication */}
                 <Route path="/" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
 
                 <Route path="/home" element={isAuthenticated ? <Home /> : <Navigate to="/login" replace />} />
@@ -41,6 +56,7 @@ function App() {
                 <Route path="/profile" element={isAuthenticated ? <Profile /> : <Navigate to="/login" replace />} />
                 <Route path="/user/:id" element={isAuthenticated ? <UserProfile /> : <Navigate to="/login" replace />} />
 
+                {/* Fallback route */}
                 <Route path="*" element={<Navigate to={isAuthenticated ? "/home" : "/login"} replace />} />
             </Routes>
         </NotificationsProvider>

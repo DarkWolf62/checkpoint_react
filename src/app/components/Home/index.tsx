@@ -4,7 +4,16 @@ import AddIcon from "@mui/icons-material/Add";
 import { useNavigate } from "react-router-dom";
 import AllPosts from "../Posts/AllPosts";
 
+/**
+ * Home component that serves as the main feed page of the application.
+ *
+ * This component displays a list of posts and includes a floating action button
+ * to navigate to the post creation page.
+ *
+ * @returns {JSX.Element} The rendered Home component.
+ */
 export const Home: React.FC = () => {
+    // Hook to programmatically navigate between routes
     const navigate = useNavigate();
 
     return (
@@ -16,6 +25,7 @@ export const Home: React.FC = () => {
                 color: "#fff"
             }}
         >
+            {/* Page title */}
             <Typography
                 variant="h4"
                 align="center"
@@ -28,9 +38,10 @@ export const Home: React.FC = () => {
                 Fil d'actualité
             </Typography>
 
+            {/* Component to display all posts */}
             <AllPosts />
 
-            {/* Bouton fixe en bas à droite */}
+            {/* Floating action button to navigate to the post creation page */}
             <Fab
                 color="primary"
                 sx={{

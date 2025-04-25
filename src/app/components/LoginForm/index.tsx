@@ -3,9 +3,20 @@ import axios from "axios";
 import { TextField, Button, Typography, Box, Link } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useNotifications } from "@toolpad/core/useNotifications";
-import {wait} from "@testing-library/user-event/dist/utils";
 
+/**
+ * LoginForm component for user authentication.
+ *
+ * This component provides a login form where users can enter their email and password
+ * to authenticate. It includes validation for email and password fields, error handling,
+ * and integration with the backend for authentication.
+ *
+ * @param {Object} props - The component props.
+ * @param {() => void} props.onLogin - Callback function to execute after a successful login.
+ * @returns {JSX.Element} The rendered LoginForm component.
+ */
 export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
+    // State variables for form inputs and error handling
     const [email, setEmail] = React.useState("");
     const [password, setPassword] = React.useState("");
     const [emailError, setEmailError] = React.useState(false);
@@ -16,11 +27,21 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
     const navigate = useNavigate();
     const notifications = useNotifications();
 
+    /**
+     * Validates the email format.
+     *
+     * @param {string} email - The email to validate.
+     * @returns {boolean} True if the email is valid, false otherwise.
+     */
     const validateEmail = (email: string) => {
         const regex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9]{2,}$/;
         return regex.test(email);
     };
 
+    /**
+     * Handles the blur event for the email input field.
+     * Validates the email and sets error states if invalid.
+     */
     const handleBlurEmail = () => {
         if (!validateEmail(email)) {
             setEmailError(true);
@@ -31,10 +52,19 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
         }
     };
 
+    /**
+     * Logs out the user by clearing the authentication token from localStorage.
+     */
     const logout = () => {
         localStorage.removeItem("authToken");
     };
 
+    /**
+     * Fetches user information from the backend using the provided token.
+     *
+     * @param {string} token - The authentication token.
+     * @returns {Promise<Object|null>} The user information or null if an error occurs.
+     */
     const getUserInfo = async (token: string) => {
         try {
             const response = await axios.get("http://localhost:8080/user/me", {
@@ -42,13 +72,19 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
                     Authorization: `Bearer ${token}`,
                 },
             });
-            return response.data; // Retourne toutes les infos utilisateur, pas juste l'ID
+            return response.data;
         } catch (error) {
-            console.error("Erreur lors de la récupération des informations utilisateur:", error);
+            console.error("Error fetching user information:", error);
             return null;
         }
     };
 
+    /**
+     * Checks if the user is banned.
+     *
+     * @param {string} userId - The ID of the user to check.
+     * @returns {Promise<boolean>} True if the user is banned, false otherwise.
+     */
     const checkBanStatus = async (userId: string) => {
         try {
             const response = await axios.get("http://localhost:8080/ban");
@@ -59,11 +95,15 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
             }
             return false;
         } catch (error) {
-            console.error("Erreur lors de la vérification du statut de bannissement:", error);
+            console.error("Error checking ban status:", error);
             return false;
         }
     };
 
+    /**
+     * Handles the login process.
+     * Validates inputs, authenticates the user, and handles errors or success.
+     */
     const handleLogin = async () => {
         if (!validateEmail(email)) {
             setEmailError(true);
@@ -92,7 +132,7 @@ export const LoginForm: React.FC<{ onLogin: () => void }> = ({ onLogin }) => {
                 return;
             }
 
-            const userInfo = await getUserInfo(token); // Maintenant on récupère toutes les infos
+            const userInfo = await getUserInfo(token);
 
             if (!userInfo?.id) {
                 setLoginError("Erreur lors de la récupération des informations de l'utilisateur");

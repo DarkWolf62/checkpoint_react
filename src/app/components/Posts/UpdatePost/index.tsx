@@ -16,6 +16,14 @@ import { useNotifications } from "@toolpad/core/useNotifications";
 import { useAtom } from "jotai";
 import { imagesAtom, base64StringsAtom, handleFileChangeAtom, clearStoreAtom } from "../../Tools/base64ConvertImg";
 
+/**
+ * Component for updating an existing post.
+ *
+ * This component allows users to edit the content, hashtags, and image of an existing post.
+ * It fetches the post data on mount, provides a form for editing, and submits the updated post to the backend.
+ *
+ * @returns {JSX.Element} The rendered UpdatePost component.
+ */
 export const UpdatePost: React.FC = () => {
     const [images] = useAtom(imagesAtom);
     const [base64Strings] = useAtom(base64StringsAtom);
@@ -72,6 +80,13 @@ export const UpdatePost: React.FC = () => {
         setGeneratedImage(base64Strings[0]);
     }, [base64Strings])
 
+
+    /**
+     * Handles the generation of a random image.
+     *
+     * This function selects a random image from a predefined list and sets it as the generated image.
+     * It also displays a success or error notification.
+     */
     const handleGenerateImage = () => {
         try {
             const images = [
@@ -95,10 +110,20 @@ export const UpdatePost: React.FC = () => {
         }
     };
 
+    /**
+     * Handles changes to the hashtag input field.
+     *
+     * @param {React.ChangeEvent<HTMLInputElement>} event - The input change event.
+     */
     const handleHashtagInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setHashtagInput(event.target.value);
     };
 
+    /**
+     * Adds a new hashtag to the list.
+     *
+     * This function trims the input, checks for duplicates, and updates the hashtag list.
+     */
     const handleAddHashtag = () => {
         const trimmed = hashtagInput.trim();
         if (trimmed && !hashtags.includes(trimmed)) {
@@ -107,10 +132,22 @@ export const UpdatePost: React.FC = () => {
         }
     };
 
+    /**
+     * Deletes a hashtag from the list.
+     *
+     * @param {string} hashtagToDelete - The hashtag to delete.
+     */
     const handleDeleteHashtag = (hashtagToDelete: string) => {
         setHashtags(hashtags.filter((hashtag) => hashtag !== hashtagToDelete));
     };
 
+    /**
+     * Handles the form submission to update the post.
+     *
+     * This function validates the input, prepares the updated post data, and sends it to the backend.
+     *
+     * @param {React.FormEvent} event - The form submission event.
+     */
     const handleSubmit = async (event: React.FormEvent) => {
         event.preventDefault();
         if (!post) return;
