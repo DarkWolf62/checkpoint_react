@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Typography, Box, CircularProgress } from "@mui/material";
-import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
-import { Comment } from "../../../interfaces/Comment";
-
+import { ExtendedAddCommentProps } from "./ExtendedAddCommentProps";
+import { Comment } from "../../../services/Dtos/Comment";
 /**
  * Component to display comments for a specific post.
  *
@@ -13,70 +12,50 @@ import { Comment } from "../../../interfaces/Comment";
  *
  * @returns {JSX.Element} The rendered component.
  */
-const PostComments: React.FC<AddCommentProps> = ({ postId, showAllComments = false, commentLimit = 2 }) => {
-    // State to store the list of comments
-    const [comments, setComments] = useState<Comment[]>([]);
-    // State to track the loading status
-    const [loading, setLoading] = useState(true);
+const PostComments: React.FC<ExtendedAddCommentProps> = ({
+  postId,
+  showAllComments = false,
+  commentLimit = 2,
+  initialComments = []
+}) => {
+  // State to store the list of comments
+  const [comments, setComments] = useState<Comment[]>(initialComments);
+  // State to track the loading status
+  const [loading] = useState<boolean>(false);
 
-    // Fetch comments whenever the postId changes
-    useEffect(() => {
-        fetchComments();
-    }, [postId]);
+  useEffect(() => {
+    if (Array.isArray(initialComments) && initialComments.length > 0) {
+      // Use the provided comments and adjust slice if needed
+      const slice = showAllComments ? initialComments : initialComments.slice(0, commentLimit);
+      setComments(slice);
+    }
+  }, [postId, initialComments, showAllComments, commentLimit]);
 
-    /**
-     * Fetches comments for the given post from the API.
-     * Filters the comments by postId and applies the limit if `showAllComments` is false.
-     */
-    const fetchComments = () => {
-        setLoading(true);
-        const token = localStorage.getItem("authToken"); // Retrieve the authentication token from localStorage
-
-        fetch("http://localhost:8080/comment/allComment", {
-            headers: {
-                "Authorization": `Bearer ${token}`, // Include the token in the Authorization header
-                "Content-Type": "application/json"
-            }
-        })
-            .then((res) => {
-                if (!res.ok) {
-                    throw new Error(`HTTP Error: ${res.status}`); // Handle HTTP errors
-                }
-                return res.json();
-            })
-            .then((data) => {
-                // Filter comments by postId
-                const postComments = data.filter((c: Comment) => c.postId === postId);
-
-                // Set the comments state, applying the limit if necessary
-                setComments(showAllComments ? postComments : postComments.slice(0, commentLimit));
-            })
-            .catch((error) => {
-                console.error("Error fetching comments:", error); // Log any errors
-            })
-            .finally(() => setLoading(false)); // Ensure loading state is updated
-    };
-
+  if (loading) {
     return (
-        <Box>
-            {loading ? (
-                // Show a loading spinner while comments are being fetched
-                <CircularProgress size={24} />
-            ) : comments.length === 0 ? (
-                // Display a message if no comments are available
-                <Typography variant="body2" color="textSecondary">
-                    Aucun commentaire.
-                </Typography>
-            ) : (
-                // Render the list of comments
-                comments.map((comment: Comment) => (
-                    <Typography key={comment.commentId} variant="body2">
-                        {comment.content}
-                    </Typography>
-                ))
-            )}
-        </Box>
+      <Box display="flex" justifyContent="center" alignItems="center">
+        <CircularProgress size={24} />
+      </Box>
     );
+  }
+
+  if (comments.length === 0) {
+    return (
+      <Typography variant="body2" color="textSecondary">
+        Aucun commentaire pour l’instant.
+      </Typography>
+    );
+  }
+
+  return (
+    <Box>
+      {comments.map((comment: Comment) => (
+        <Typography key={comment.commentId} variant="body2">
+          {comment.content}
+        </Typography>
+      ))}
+    </Box>
+  );
 };
 
 export default PostComments;
