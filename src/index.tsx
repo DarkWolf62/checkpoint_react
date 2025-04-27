@@ -3,9 +3,9 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import reportWebVitals from './reportWebVitals';
-import App from "./app/components/App";
 
 import { createTheme, CssBaseline, ThemeProvider } from '@mui/material';
+import App from './app/Pages/App';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
