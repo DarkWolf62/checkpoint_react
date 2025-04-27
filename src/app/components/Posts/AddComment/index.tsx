@@ -1,6 +1,11 @@
 import React, { useState } from "react";
 import { TextField, Button, Box } from "@mui/material";
-import { AddCommentProps } from "../../../interfaces/AddCommentsProps";
+import { AddCommentProps } from "./AddCommentsProps";
+import commentService from "../../../services/CommentService";
+import authService from "../../../services/AuthService";
+import { useAtom } from "jotai";
+import { userConnected } from "../../../Stores/UserConnectedStore";
+
 
 /**
  * Component for adding a comment to a post.
@@ -20,36 +25,27 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, onCommentAdded }) => {
     const [loading, setLoading] = useState(false);
     // State to store the current user's ID
     const [userId, setUserId] = useState<string | null>(null);
+    const [userCon] = useAtom(userConnected);
+    
 
     /**
      * Fetches the current user's data from the backend.
      *
-     * This function retrieves the user's information using the `/user/me` endpoint
+     * This function retrieves the user's information using the store useAtom(userConnected)
      * and sets the user ID in the state.
      */
     const fetchUserData = async () => {
-        const token = localStorage.getItem("authToken");
-        if (!token) {
-            console.error("Token not found");
+        if (!authService.getToken()) {
+            console.error("Token non trouvé");
             return;
         }
 
         try {
-            const response = await fetch("http://localhost:8080/user/me", {
-                method: "GET",
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                },
-            });
-
-            if (!response.ok) {
-                throw new Error("Error fetching user information");
-            }
-
-            const userData = await response.json();
-            setUserId(userData.id); // Set the user ID from the response
-        } catch (error) {
-            console.error(error);
+            const userData = userCon;
+            if(userData)
+                setUserId(userData?.userId);
+        } catch {
+            throw new Error("Erreur lors de la récupération des informations de l'utilisateur");
         }
     };
 
@@ -64,28 +60,20 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, onCommentAdded }) => {
 
         setLoading(true);
         try {
-            const token = localStorage.getItem("authToken");
-            if (!token) throw new Error("Token not found");
+            const token = localStorage.getItem("token");
+            if (!token) throw new Error("Token non trouvé");
 
-            const response = await fetch("http://localhost:8080/comment/createComment", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
+            await commentService.createComment(
+                {
                     content: comment,
                     postId,
-                    writerId: userId, // Use the retrieved user ID
-                }),
-            });
+                    writerId: userId, 
+                },);
 
-            if (!response.ok) throw new Error("Error adding comment");
-
-            setComment(""); // Reset the comment input field
-            onCommentAdded(); // Refresh the comment list
-        } catch (error) {
-            console.error(error);
+            setComment("");
+            onCommentAdded();
+        } catch {
+            throw new Error("Erreur lors de l'ajout du commentaire");
         } finally {
             setLoading(false);
         }
@@ -94,7 +82,7 @@ const AddComment: React.FC<AddCommentProps> = ({ postId, onCommentAdded }) => {
     // Fetch user data when the component is mounted
     React.useEffect(() => {
         fetchUserData();
-    }, []);
+    });
 
     return (
         <Box display="flex" alignItems="center" mt={1}>
